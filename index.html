@@ -191,6 +191,8 @@ body.camo .c-N{background:#4b99d2}body.camo .c-R{background:#489160}body.camo .c
 <style>
 [hidden]{display:none!important}
 #view.pill{white-space:nowrap}
+/* 動かないボタンは薄くする（カモフラージュ中と共有画像ではそのまま） */
+body:not(.camo):not(.shooting) [data-dummy]:not([data-create]){opacity:.35}
 .menu{position:fixed;top:58px;right:16px;z-index:25;min-width:220px;padding:6px 0;border-radius:6px;background:var(--pop);box-shadow:0 4px 18px #0007}
 .menu button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:10px 16px}
 .menu button:hover{background:#8882}
@@ -260,7 +262,7 @@ aside.open #views button{width:100%}
 <main>
   <aside>
     <div class="quick"><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label><button type="button" data-act="fake">日程の偽造</button><button type="button" data-act="theme">ブラックホワイト切り替え</button><button type="button" data-act="share">Xで共有</button></div>
-    <button id="create" data-dummy>＋ 作成 ▾</button>
+    <button id="create" data-dummy data-create>＋ 作成 ▾</button>
     <div id="views"><button data-view="schedule">スケジュール</button><button data-view="day">日</button><button data-view="3" class="multi">3日</button><button data-view="week">週</button><button data-view="month">月</button></div>
     <div class="mhead"><div id="miniTitle"></div><span><button data-mini="-1" aria-label="前の月">‹</button><button data-mini="1" aria-label="次の月">›</button></span></div>
     <div class="mini" id="mini"></div>
@@ -299,8 +301,8 @@ aside.open #views button{width:100%}
   <button type="button" data-fake="close">閉じる</button>
 </form></div>
 <div id="viewMenu" class="menu" hidden><button data-view="day">日<kbd>D</kbd></button><button data-view="week">週<kbd>W</kbd></button><button data-view="month">月<kbd>M</kbd></button><button data-view="year">年<kbd>Y</kbd></button><button data-view="schedule">スケジュール<kbd>A</kbd></button><button data-view="4" class="multi">4日<kbd>X</kbd></button></div>
-<button id="mini-create" data-dummy aria-label="作成">＋</button>
-<button id="fab" data-dummy aria-label="作成">＋</button>
+<button id="mini-create" data-dummy data-create aria-label="作成">＋</button>
+<button id="fab" data-dummy data-create aria-label="作成">＋</button>
 <style>
 #pop{position:fixed;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--pop);border-radius:16px;box-shadow:0 8px 32px #0007;padding:12px 18px 18px;max-height:80vh;overflow:auto}
 #pop .close{float:right;font-size:20px;width:30px;height:30px}
@@ -858,6 +860,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#settings,#gear'))$('settings').hidden=true;
   const v=e.target.closest('[data-view]');
   if(v){drawer(false);setView(v.dataset.view)}
+  if(e.target.closest('[data-create]')&&!camo){drawer(false);return openFake()}
   if(e.target.closest('[data-dummy]'))toast(camo?'この機能は現在利用できません。':'予定がいっぱいで、それどころではありません。');
 });
 // 複数日表示はパソコンなら4日、スマホなら3日
@@ -919,10 +922,13 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='theme')return toggleTheme();
   drawer(false);$('settings').hidden=true;
   if(b.dataset.act==='share')return openShare();
+  openFake();
+});
+function openFake(){
   const x=dateOf(view==='week'&&shownDays().includes(25)?25:sel), p=n=>String(n).padStart(2,'0');
   fakeForm.date.value=`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`;
   $('fake').hidden=false;
-});
+}
 ready=true;
 render();scrollToTime();
 </script>
@@ -1043,9 +1049,9 @@ let shot;
 function drawAs(want){ // 画像だけを指定の見た目で描いて、画面は元に戻す
   const prev=camo, board=$('board'), top=board.scrollTop, left=board.scrollLeft;
   const show=on=>{setCamo(on);render();board.scrollTop=top;board.scrollLeft=left};
-  if(want===prev)return drawImage();
-  show(want);
-  try{return drawImage()}finally{show(prev)}
+  document.body.classList.add('shooting');
+  try{if(want!==prev)show(want);return drawImage()}
+  finally{if(want!==prev)show(prev);document.body.classList.remove('shooting')}
 }
 function openShare(want=camo){
   $('shareCamo').checked=want;
