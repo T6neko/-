@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カレンダー</title>
+<meta property="og:title" content="12月25日の週の予定（全部架空）">
+<meta property="og:description" content="開くたびに予定が変わるネタサイト。激レア予定を引けるかな？">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="claude:search" content="12月25日の週が予定でぎっしり埋まって見える、カレンダー風のネタサイト。予定を押すと詳細が読め、種類ごとに表示を切り替えられる。">
+<style>
+:root{--bg:#f8fafd;--panel:#fff;--line:#dde3ea;--text:#1f1f1f;--sub:#5f6368;--accent:#0b57d0;--accentbg:#c2e7ff;--pop:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1b1b;--panel:#131314;--line:#37393b;--text:#e3e3e3;--sub:#aeb1b5;--accent:#a8c7fa;--accentbg:#004a77;--pop:#282a2c}}
+:root[data-theme=dark]{--bg:#1b1b1b;--panel:#131314;--line:#37393b;--text:#e3e3e3;--sub:#aeb1b5;--accent:#a8c7fa;--accentbg:#004a77;--pop:#282a2c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.4 "Google Sans",Roboto,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;white-space:nowrap}
+.logo{width:36px;height:36px;border-radius:8px;background:#1a73e8;color:#fff;display:grid;place-items:center;font-weight:700;border-top:8px solid #174ea6;line-height:1}
+header h1{font-size:20px;font-weight:400;margin-right:20px}
+.pill{border:1px solid var(--line);border-radius:20px;padding:7px 18px}
+.arrow{width:32px;height:32px;border-radius:50%;font-size:20px}
+#month{font-size:20px}
+.sp{flex:1}
+.tag{font-size:11px;color:var(--sub);border:1px dashed var(--line);border-radius:4px;padding:2px 6px}
+.share{background:#000;color:#fff;border:1px solid #555;border-radius:20px;padding:7px 16px;text-decoration:none;font-weight:600}
+@media(max-width:700px){.share{padding:5px 10px;font-size:12px}.tag{display:none}#month::after{content:" ※ネタ";font-size:11px}header{gap:6px;padding:8px}header h1,.logo,#view{display:none}.pill{padding:5px 12px}#month{font-size:17px}}
+</style>
+<header>
+  <div class="logo">25</div><h1>カレンダー</h1>
+  <button class="pill" id="today">今日</button>
+  <button class="arrow" data-nav="prev" aria-label="前の週">‹</button>
+  <button class="arrow" data-nav="next" aria-label="次の週">›</button>
+  <div id="month"></div>
+  <div class="sp"></div>
+  <span class="tag">ネタサイト・予定は全部架空</span>
+  <button class="pill" id="view">週 ▾</button>
+  <a class="share" id="share" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet">𝕏 で共有</a>
+</header>
+<style>
+main{flex:1;display:flex;min-height:0}
+aside{width:236px;padding:8px 16px;overflow:auto;flex:none}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;gap:2px;margin:8px 0 22px}
+.mini span{height:24px;display:grid;place-items:center;border-radius:50%}
+.mini .wk{background:var(--accentbg)}
+.mini .x{background:var(--accent);color:var(--panel);font-weight:700}
+.mini .o{opacity:.4}
+aside h2{font-size:14px;margin-bottom:6px}
+aside label{display:flex;gap:10px;align-items:center;padding:5px 0;cursor:pointer}
+aside input{width:16px;height:16px}
+#count{margin-top:16px;color:var(--sub);font-size:12px}
+.board{flex:1;min-width:0;background:var(--panel);border-radius:24px;margin:0 16px 16px 0;overflow:auto}
+@media(max-width:900px){main{flex-direction:column}aside{width:auto;flex:none;padding:4px 8px}aside h2,#mini,#miniTitle,#count{display:none}#filters{display:flex;gap:12px;overflow-x:auto;white-space:nowrap;font-size:12px}aside label{gap:4px}.board{margin:0;border-radius:16px 16px 0 0}}
+</style>
+<style>
+.inner{min-width:860px}
+.head{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr))}
+.dh{text-align:center;padding:6px 0 4px;font-size:11px;color:var(--sub)}
+.dh b{display:block;margin:2px auto 0;width:42px;height:42px;border-radius:50%;font-size:24px;font-weight:400;line-height:42px;color:var(--text)}
+.dh.x b{background:var(--accentbg)}
+.ad{border-left:1px solid var(--line);padding:2px 4px 4px;min-width:0}
+.ad button{display:block;width:100%;text-align:left;font-size:12px;border-radius:5px;padding:1px 7px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab{font-size:11px;color:var(--sub);text-align:right;padding-right:8px}
+.hours{height:1344px;position:relative}
+.hours div{height:56px;position:relative;top:-8px}
+.col{position:relative;border-left:1px solid var(--line);height:1344px;background:repeating-linear-gradient(transparent 0 55px,var(--line) 55px 56px)}
+.ev{position:absolute;text-align:left;border-radius:6px;padding:2px 5px;font-size:11.5px;line-height:1.3;overflow:hidden;border:1px solid var(--panel);display:flex;flex-direction:column;justify-content:flex-start}
+.ev b{font-weight:600}
+.ev:hover,.ad button:hover{filter:brightness(1.12)}
+.now{position:absolute;left:0;right:0;border-top:2px solid #ea4335;z-index:3;pointer-events:none}
+.now::before{content:"";position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:#ea4335}
+.c-N{background:#5f7d95;color:#fff}.c-R{background:#2e8b57;color:#fff}.c-SR{background:#8e44ad;color:#fff}.c-SSR{background:linear-gradient(135deg,#ffe27a,#f0a500);color:#202124}
+.c-UR{background:linear-gradient(120deg,#e53935,#fb8c00,#d81b60,#5e35b1,#e53935);background-size:300% 100%;color:#fff;text-shadow:0 1px 2px #0008;animation:ur 3s linear infinite}
+@keyframes ur{to{background-position:300% 0}}
+aside i{width:12px;height:12px;border-radius:3px;flex:none}
+</style>
+<main>
+  <aside>
+    <div id="miniTitle"></div>
+    <div class="mini" id="mini"></div>
+    <h2>レア度</h2>
+    <div id="filters"></div>
+    <p id="count"></p>
+  </aside>
+  <div class="board" id="board">
+    <div class="inner">
+      <div class="head">
+        <div class="row" id="days"></div>
+        <div class="row" id="allday"></div>
+      </div>
+      <div class="row" id="grid"></div>
+    </div>
+  </div>
+</main>
+<style>
+#pop{position:fixed;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--pop);border-radius:16px;box-shadow:0 8px 32px #0007;padding:12px 18px 18px;max-height:80vh;overflow:auto}
+#pop .close{float:right;font-size:20px;width:30px;height:30px}
+#pop h3{font-size:20px;font-weight:400;margin:30px 0 4px;display:flex;gap:10px;align-items:baseline}
+#pop i{width:13px;height:13px;border-radius:3px;flex:none}
+#pop p{margin-top:10px;white-space:pre-line}
+#pop .s{color:var(--sub);font-size:13px}
+#toast{position:fixed;left:16px;bottom:16px;right:16px;max-width:420px;background:#303134;color:#fff;border-radius:8px;padding:12px 16px;z-index:30}
+[hidden]{display:none!important}
+</style>
+<div id="pop" role="dialog" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>
+const CATS={work:['仕事'],serious:['まじめ'],neta:['ネタ'],xmas:['クリスマス'],love:['人間関係']};
+// [12/25からの日数, 開始時, 終了時(null=終日), 種類, タイトル, 場所, メモ, 参加者]
+const E=[
+[-6,null,null,'serious','年賀状（まだ0枚）','','「今年こそ早めに」と去年も言った。'],
+[-6,7,8,'neta','二度寝の定例会','布団','議題：あと5分を何回まで認めるか','自分、睡魔'],
+[-6,9,11.5,'serious','部屋の大掃除（第1回）','自室','まず本棚から。漫画を読み始めないこと。'],
+[-6,10,11,'neta','漫画を読み始める','本棚の前','全巻。'],
+[-6,13,16,'work','年末の追い込みシフト','お店','笑顔は在庫限り。'],
+[-6,19,20,'love','家族にプレゼントの探りを入れる','リビング','あくまで自然に。「最近ほしいものとかある？」は禁止。'],
+[-5,null,null,'xmas','アドベントカレンダー（3日分まとめ食い）','','遅れは取り戻すもの。'],
+[-5,8.5,10,'work','進捗報告（進捗はない）','会議室','資料の表紙だけ豪華にする。','上司、自分、沈黙'],
+[-5,11,12,'serious','歯医者の定期検診','駅前の歯科','前日だけ丁寧に磨いてもバレる。'],
+[-5,14,17,'serious','勉強：今年の復習','図書館','スマホはかばんの奥へ。'],
+[-5,15,15.5,'neta','スマホを救出する','かばんの奥','限界だった。'],
+[-5,21,23,'neta','こたつから出る練習','こたつ','成功率は現在2%。'],
+[-4,null,null,'neta','みかん消費強化週間','','目標：手が黄色くなるまで。'],
+[-4,9,12,'work','年内締め切りの作業','デスク','「年内」は12/31 23:59まで含むと解釈する。'],
+[-4,12,13,'neta','昼ごはんを何にするか会議','台所','結論：カレー（昨日もカレー）','胃袋'],
+[-4,15,16,'serious','ゆず湯の準備','風呂場','冬至のころなので。'],
+[-4,18,19.5,'love','友だちとプレゼント交換の打ち合わせ','通話','予算は1,000円。包装に800円かけないこと。','友だちA、友だちB'],
+[-4,23,24,'neta','「早く寝る」','布団','この予定は過去47回延期されています。'],
+[-3,6,7,'serious','朝のランニング','近所の公園','初日。最終日にならないように。'],
+[-3,7,8.5,'neta','筋肉痛（初日）','全身','走った自分を恨む時間。'],
+[-3,10,12,'serious','銀行と役所の用事をまとめて片付ける','駅前','年末の窓口は混む。早めに行く。'],
+[-3,13,14,'work','忘年会の店をまだ予約していない件','電話の前','全店満席の可能性あり。','幹事（自分）'],
+[-3,16,18,'xmas','ケーキの受け取り時間を確認','洋菓子店','予約票をどこに置いたか思い出すところから。'],
+[-3,20,22.5,'neta','サンタの実在性を徹底討論','通話','反対派は全員プレゼントなし。','肯定派3名、否定派1名'],
+[-2,9,10,'serious','大掃除（第2回）','自室','第1回の記憶はない。'],
+[-2,11,15,'work','クリスマス商戦シフト','お店','「袋はご利用ですか」を200回。'],
+[-2,13,14,'neta','脳内で同じクリスマスソングが再生','脳内','停止ボタンがない。'],
+[-2,17,19,'xmas','ツリーの電飾をほどく','リビング','去年の自分が雑にしまったせい。','自分、去年の自分（欠席）'],
+[-2,21,22,'serious','今年の振り返りを書く','机','良かったことを3つ。小さくてOK。'],
+[-1,null,null,'xmas','クリスマスイブ','',''],
+[-1,8,9,'xmas','サンタ出発前ミーティング','北極（オンライン）','ルート最終確認。煙突のない家への対応について。','サンタ、トナカイ9頭'],
+[-1,10,14,'work','ケーキ販売の応援','店頭','寒いのでカイロを貼る。'],
+[-1,15,16,'neta','トナカイとの賃上げ交渉','そり車庫','要求はにんじん3倍。','赤鼻代表'],
+[-1,17,18,'serious','チキンを取りに行く','商店街','17時台の行列を覚悟する。'],
+[-1,18,21,'love','家族でクリスマスディナー','自宅','スマホは置いて食べる。','家族'],
+[-1,19,20,'neta','「予定あるんで」と言った手前の外出','近所のコンビニ','30分は帰れない。'],
+[-1,22,24,'xmas','プレゼント極秘配達作戦','寝室','合言葉は「抜き足」。床のきしむ場所は事前に確認。','サンタ代理'],
+[-1,23,24,'neta','寝たふりの本番','布団','薄目は禁止。'],
+[0,null,null,'xmas','クリスマス','','本日の主役。'],
+[0,null,null,'neta','予定が多すぎる日','','どうしてこうなった。'],
+[0,null,null,'love','メリークリスマスを言う（全員に）','',''],
+[0,0,1,'xmas','サンタ侵入の目撃に挑戦','リビング','たぶん寝る。'],
+[0,5,6,'neta','プレゼント確認のため謎の早起き','枕元','普段この時間には絶対起きない。'],
+[0,7,8,'serious','ゴミ出し','集積所','クリスマスでもゴミは出る。'],
+[0,8,10,'xmas','プレゼント開封の儀','リビング','喜ぶ顔の準備をしてから開ける。','家族'],
+[0,9,12,'work','通常業務（通常とは）','職場','サンタ帽の着用は任意。空気は強制。'],
+[0,10,11,'serious','お世話になった人へお礼の連絡','','短くていいから今日送る。'],
+[0,11,12,'neta','クリぼっち対策本部 設置','自室','対策：ケーキを一人で1ホール。','本部長（自分）'],
+[0,12,13,'neta','チキンとチキンの食べ比べ','台所','昨日の残り vs 今日買った分。'],
+[0,13,15,'love','友だちとクリスマス会','友だちの家','交換用プレゼントを忘れない！','友だちA、友だちB、遅刻するC'],
+[0,14,14.5,'neta','Cの到着を待つ','友だちの家','「今出た」は信用しない。'],
+[0,15,17,'work','急な打ち合わせ','会議室','誰だ今日に入れたのは。','全員不満'],
+[0,16,17,'xmas','ケーキ入刀（均等に切れない）','食卓','いちごの配分で停戦協定を結ぶ。'],
+[0,17,18,'serious','年末年始の予定を確認','','帰省の切符、まだなら今。'],
+[0,18,21,'xmas','クリスマスパーティー本番','自宅','クラッカーは人に向けない。','家族、サンタ（残業明け）'],
+[0,19,20,'neta','サンタの打ち上げに乱入','焼き鳥屋','「来年はリモートがいい」との声。','サンタ、トナカイ'],
+[0,21,22,'serious','食器の片付け','台所','後回しにすると明日の自分が泣く。'],
+[0,22,23,'neta','体重計から逃げる','脱衣所','本日の測定は中止です。'],
+[0,23,24,'neta','正月モードへの切り替え作業','脳内','所要時間：0.2秒。'],
+[1,null,null,'neta','街の装飾が一晩で門松になる','',''],
+[1,8,10,'neta','胃もたれ','布団','ゲスト：ケーキ、チキン、チキン'],
+[1,10,17,'work','年末シフト','お店','売れ残りのサンタ帽と目が合う。'],
+[1,11,12,'serious','クリスマス飾りの片付け','リビング','来年の自分のために、電飾は巻いてしまう。'],
+[1,15,16,'xmas','半額ケーキの偵察','スーパー','これは任務です。'],
+[1,19,21,'love','忘年会','居酒屋','一次会で帰る（予定）。','いつものメンバー'],
+[2,9,12,'serious','大掃除（最終回）','自室','押し入れの奥は来年の担当とする。'],
+[2,13,14,'neta','福袋の中身を予想する会','こたつ',''],
+[2,15,17,'serious','おせちの買い出し','商店街','かまぼこは紅白。'],
+[3,10,12,'work','仕事納め','職場','机の上だけでも片付ける。'],
+[3,14,15,'neta','今年の抱負（1月）を読み返す','机','心を強く持つ。'],
+[3,19,20,'serious','家計の見直し','机',''],
+[4,9,11,'serious','帰省の荷造り','自室','充電器！'],
+[4,13,18,'neta','こたつと一体化','こたつ','途中退席不可。','ねこ（主催）'],
+[5,10,11,'serious','お世話になった人へ挨拶','',''],
+[5,15,16,'neta','「今年の汚れ今年のうちに」を諦める','自室',''],
+[6,10,12,'serious','年越しの準備','台所','そばを買う。'],
+[6,22,24,'neta','除夜の鐘を数える','寺の近く','毎年40あたりで分からなくなる。']
+];
+const POOL=[
+[1,'work','朝礼','職場','今日のひとことが回ってくる日。'],
+[1,'work','メール返信マラソン','デスク','未読 128件。'],
+[2,'work','「5分で終わる」打ち合わせ','会議室','終わらない。'],
+[1.5,'work','引き継ぎ資料づくり','デスク','来年の自分が読む。'],
+[3,'work','急なヘルプ出勤','お店','「今日だけ」と言われた。'],
+[1,'work','パスワードの再設定','PC前','前回と同じものは使えません。'],
+[2,'work','経費の精算','デスク','レシートの発掘から。'],
+[1,'work','オンライン会議（聞くだけ）','自宅','上だけ着替える。'],
+[1.5,'work','プリンターとの格闘','コピー機の前','紙は詰まっていないと言い張っている。'],
+[2,'work','在庫の確認','倉庫','サンタ帽が想定の3倍ある。'],
+[1,'work','来年の目標面談','面談室','「成長」と3回言う。'],
+[2.5,'work','発表の準備','デスク','当日は本番一発。'],
+[1,'serious','洗濯','自宅','晴れているうちに。'],
+[1,'serious','図書館の本を返す','図書館','年末休館の前に。'],
+[1,'serious','美容院','駅前','「おまかせで」は勇気がいる。'],
+[1,'serious','薬箱の中身を点検','自宅','期限切れを捨てる。'],
+[1.5,'serious','写真の整理とバックアップ','PC前','消える前に。'],
+[1,'serious','自転車の空気入れ','玄関',''],
+[2,'serious','資格の勉強','机','まず1章。'],
+[1,'serious','連絡を返していない人に返す','','遅れてごめん、から始める。'],
+[1,'serious','防災グッズの確認','押し入れ','電池の残量も見る。'],
+[1.5,'serious','部屋の換気と窓ふき','自室','寒いけど5分は開ける。'],
+[1,'serious','本を読む','こたつ以外の場所','こたつだと寝る。'],
+[0.5,'serious','水を飲んで肩を回す','','地味に大事。'],
+[1,'serious','サブスクの棚卸し','スマホ','この月額、何だっけ。'],
+[1,'neta','自分会議','風呂','議長も書記も自分。'],
+[0.5,'neta','冷蔵庫を開けて閉じる','台所','何も増えていない。'],
+[1,'neta','動画を1本だけ見る','布団','3時間後に終了予定。'],
+[0.5,'neta','リモコン捜索隊','リビング','隊員1名。'],
+[1,'neta','ねこに予定を全部キャンセルされる','ひざの上','動けません。'],
+[1,'neta','宇宙について考える','ベランダ','寒くなったら終了。'],
+[1,'neta','エア断捨離','脳内','何も減らない。'],
+[0.5,'neta','充電ケーブルをほどく','机の下',''],
+[1,'neta','セリフの言い間違いを思い出して悶える','布団','3年前の分。'],
+[1.5,'neta','ゲームの「あと1戦」','自室','勝つまでが1戦。'],
+[1,'neta','鍋奉行の任期満了式','食卓',''],
+[0.5,'neta','靴下の相方を探す','洗濯機周辺','片方は異世界へ。'],
+[1,'neta','かっこいいサインの練習','机','使う予定はない。'],
+[1,'neta','宝くじが当たった後の使い道会議','こたつ','買ってはいない。'],
+[0.5,'neta','「了解です」の語尾を悩む','スマホ','。か！か。'],
+[1,'neta','雪を期待して空を見る','窓際',''],
+[1,'xmas','クリスマスソングを熱唱','風呂場','近所迷惑にならない音量で。'],
+[1,'xmas','靴下を吊るす（一番大きいやつ）','寝室',''],
+[1.5,'xmas','イルミネーションを見に行く','駅前広場','写真は8割ぶれる。'],
+[1,'xmas','サンタへの手紙を清書','机','要望は3つまで。'],
+[2,'xmas','クッキーを焼く（焦がす）','台所','焦げは香ばしさ。'],
+[1,'xmas','トナカイの着ぐるみ試着会','更衣室',''],
+[1,'xmas','クリスマスマーケットで迷子','広場','集合場所はツリー。だいたい全部ツリー。'],
+[2,'xmas','定番のクリスマス映画を観る','リビング','毎年同じ場面で笑う。'],
+[0.5,'xmas','シャンメリーの栓を飛ばす','食卓','照明に注意。'],
+[1,'love','祖父母に電話','','話は長くなる。それでいい。'],
+[1.5,'love','友だちとカフェ','駅前','近況報告だけで終わる。'],
+[2,'love','オンラインゲーム同窓会','通話',''],
+[1,'love','借りていた物を返す','','返すのを忘れないように返す。'],
+[1,'love','家族の手伝い（自主参加）','台所','ポイント稼ぎではない。'],
+[2,'love','カラオケ','カラオケ店','クリスマス縛り。'],
+[1,'love','グループチャットの既読担当','スマホ','スタンプ1個で乗り切る。'],
+[1.5,'love','ご近所へおすそ分け','となりの家','みかんが回って戻ってくる。']
+];
+const MORE=[
+['N',1,'work','資料を20部コピー','コピー機の前','19部目で用紙切れ。'],
+['N',1,'work','日報を書く','デスク','「特になし」は禁止。'],
+['N',2,'work','電話番','受付','鳴るのは席を立った時。'],
+['N',1,'work','机の引き出し整理','デスク','謎の鍵が出てくる。'],
+['N',1,'serious','加湿器の掃除','自室',''],
+['N',1,'serious','爪を切る','自宅',''],
+['N',1,'serious','ゴミ袋を買い足す','スーパー','45L。'],
+['N',1.5,'serious','作り置きを作る','台所','明日の自分への差し入れ。'],
+['N',1,'serious','ストレッチ','リビング','体の硬さに驚く時間。'],
+['N',1,'serious','通知の整理','スマホ',''],
+['N',0.5,'neta','二度目の歯みがきか悩む','洗面所',''],
+['N',1,'neta','お風呂に入るまでの葛藤','ソファ','入れば気持ちいいのは知っている。'],
+['N',1,'xmas','包装紙を切りすぎる','机','テープで解決する。'],
+['N',1,'xmas','ココアを飲みながら浸る','窓際',''],
+['N',1,'love','写真をみんなに送る','スマホ','自分が半目のやつは除く。'],
+['N',1,'love','ゲームの協力プレイ','通話','協力とは。'],
+['SR',1,'neta','こたつの中で異世界の入口を発見','こたつ','靴下が大量に置いてあった。'],
+['SR',1,'neta','ハトと5分間見つめ合う','公園','先にそらした方の負け。'],
+['SR',1,'work','全員が定時で帰る奇跡の調整会議','会議室','議事録は永久保存。'],
+['SR',1,'neta','レシートの合計がぴったり777円','レジ','運を使い切った。'],
+['SR',1,'neta','自販機でもう1本当たる','駅前','心の準備ができていない。'],
+['SR',1,'xmas','サンタのそりの車検に立ち会う','整備工場','鈴の音量が基準値超え。'],
+['SR',1,'love','10年ぶりの友だちから突然の連絡','','第一声は「生きてる？」'],
+['SR',2,'neta','雪だるま面接','庭','志望動機は「溶ける前に働きたい」。'],
+['SR',1,'serious','部屋が完全に片付く','自室','写真を撮って証拠を残す。'],
+['SR',1,'neta','ねこ会議にオブザーバー参加','路地裏','発言権はない。'],
+['SR',1,'work','締め切りが向こうから延びる','デスク','二度見した。'],
+['SR',1,'xmas','ツリーの星を付ける係に抜擢','リビング','大役。'],
+['SSR',2,'xmas','サンタの代打として出勤','上空1,000m','制服はサイズが合わない。'],
+['SSR',1,'neta','徳川埋蔵金（チョコ）の発掘','押し入れ','賞味期限は確認すること。'],
+['SSR',3,'work','宇宙ステーションとのリモート打ち合わせ','会議室B','音声の遅れは仕様。'],
+['SSR',1,'neta','トナカイに道を聞かれる','交差点','北はあっち。'],
+['SSR',1,'love','未来の自分からお礼の電話','非通知','「あの時寝てくれてありがとう」'],
+['SSR',1,'neta','ペンギンの確定申告を手伝う','税務ペンギン窓口','経費は魚。'],
+['SSR',1,'xmas','流れ星に願いを3回言い切る','ベランダ','早口の練習の成果。'],
+['SSR',1,'serious','「早寝早起き」達成記念式典','寝室','来賓：目覚まし時計'],
+['UR',1,'neta','地球防衛軍の忘年会（幹事）','月面居酒屋','二次会は火星。'],
+['UR',2,'xmas','サンタから正式に後継者指名','北極本社','引き継ぎ資料は8000ページ。'],
+['UR',1,'neta','時空のゆがみで25日がもう1回','全宇宙','予定も全部もう1回。'],
+['UR',1,'work','「今年はもう全部休んでいい」通達','社内放送','幻の予定。'],
+['UR',1,'neta','こたつの神と和平条約を締結','こたつ神殿','みかん3つで合意。'],
+['UR',1,'love','全員の予定が奇跡的に合う','','人類史上初。']
+];
+const RARE={N:['N ふつう','#5f7d95'],R:['R ちょっとレア','#2e8b57'],SR:['SR レア','#8e44ad'],SSR:['SSR 激レア','#e8a800'],UR:['UR 伝説','#e53935']};
+const $=id=>document.getElementById(id), WD='日月火水木金土';
+const now=new Date(), Y=now.getFullYear(), start=25-new Date(Y,11,25).getDay();
+const off=Object.fromEntries(Object.keys(RARE).map(k=>[k,false]));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm=h=>Math.floor(h)+':'+(h%1?'30':'00');
+
+// 開くたびに予定を組み直す。追加枠は1件ごとにレア度を抽選する（要素: 日, 開始, 終了, 種類, 題名, 場所, メモ, 参加者, レア度）
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const all=POOL.map(([len,c,t,pl,m])=>[c==='neta'?'R':'N',len,c,t,pl,m]).concat(MORE);
+const bags={};for(const k in RARE)bags[k]=shuffle(all.filter(x=>x[0]===k));
+const roll=()=>{const r=Math.random();return r<.015?'UR':r<.08?'SSR':r<.24?'SR':r<.5?'R':'N'};
+const EVENTS=[];
+for(let d=start;d<start+7;d++){
+  const o=d-25;
+  const day=E.filter(e=>e[0]===o&&((o===0&&e[4]==='クリスマス')||Math.random()<.75))
+    .map(e=>[...e.slice(0,7),e[7]||'',e[3]==='neta'?'R':'N']);
+  const add=(o===0?9:5)+(Math.random()*3|0);
+  for(let n=0;n<add;n++){
+    let k=roll(); if(!bags[k].length)k=Object.keys(bags).find(x=>bags[x].length); if(!k)break;
+    const [rare,len,c,title,place,memo]=bags[k].pop();
+    let best=8,score=Infinity;
+    for(let t=0;t<20;t++){
+      const s=7+(Math.random()*(16-len)*2|0)/2;
+      const hit=day.filter(e=>e[1]!==null&&e[1]<s+len&&e[2]>s).length;
+      if(hit<score){score=hit;best=s}
+    }
+    day.push([o,best,best+len,c,title,place,memo,'',rare]);
+  }
+  EVENTS.push(...day);
+}
+function layout(list){ // 重なる予定は横に並べる
+  list.sort((a,b)=>a.e[1]-b.e[1]||b.e[2]-a.e[2]);
+  let group=[],end=0,cols=[];
+  const flush=()=>{group.forEach(o=>o.n=cols.length);group=[];cols=[]};
+  for(const o of list){
+    if(o.e[1]>=end)flush();
+    let i=cols.findIndex(t=>t<=o.e[1]); if(i<0)i=cols.length;
+    cols[i]=o.e[2];o.i=i;group.push(o);end=Math.max(end,o.e[2]);
+  }
+  flush();return list;
+}
+function render(){
+  let days='<div></div>',all='<div class="lab">終日</div>',grid='<div class="hours">',total=0;
+  for(let h=0;h<24;h++)grid+=`<div class="lab">${h?(h<12?'午前'+h:'午後'+(h===12?12:h-12))+'時':''}</div>`;
+  grid+='</div>';
+  for(let i=0;i<7;i++){
+    const d=start+i,x=d===25;
+    const list=EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!off[o.e[8]]);
+    total+=list.length;
+    days+=`<div class="dh${x?' x':''}">${WD[i]}<b>${d}</b></div>`;
+    all+='<div class="ad">'+list.filter(o=>o.e[1]===null).map(o=>`<button class="c-${o.e[8]}" data-id="${o.id}">${esc(o.e[4])}</button>`).join('')+'</div>';
+    grid+='<div class="col">'+layout(list.filter(o=>o.e[1]!==null)).map(o=>{
+      const [,s,t,,title,place]=o.e,c=o.e[8];
+      return `<button class="ev c-${c}" data-id="${o.id}" style="top:${s*56}px;height:${(t-s)*56-1}px;left:${o.i/o.n*96}%;width:${96/o.n}%"><b>${esc(title)}</b><span>${hm(s)}〜${hm(t)}</span><span>${esc(place)}</span></button>`;
+    }).join('');
+    if(now.getMonth()===11&&now.getDate()===d)grid+=`<div class="now" style="top:${(now.getHours()+now.getMinutes()/60)*56}px"></div>`;
+    grid+='</div>';
+  }
+  $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
+  $('count').textContent=`今週の予定：${total}件（休む予定：0件）`;
+}
+let toastTimer;
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
+function open(id,el){
+  const [o,s,t,c,title,place,memo,who,rare]=EVENTS[id],d=25+o,p=$('pop');
+  const color=RARE[rare][1];
+  p.innerHTML=`<button class="close" aria-label="閉じる">×</button><h3><i style="background:${color}"></i>${esc(title)}</h3>
+  <div class="s">12月${d}日（${WD[new Date(Y,11,d).getDay()]}）${s===null?'終日':`⋅ ${hm(s)}〜${hm(t)}`}</div>
+  ${place?`<p>📍 ${esc(place)}</p>`:''}${who?`<p>👥 ${esc(who)}</p>`:''}${memo?`<p>📝 ${esc(memo)}</p>`:''}<p class="s">✨ ${RARE[rare][0]}　📅 ${CATS[c][0]}</p>`;
+  p.hidden=false;
+  const r=el.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  let x=r.right+8; if(x+w>innerWidth-8)x=r.left-w-8; if(x<8)x=(innerWidth-w)/2;
+  p.style.left=x+'px';p.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px';
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-id]');
+  if(b)return open(+b.dataset.id,b);
+  if(!ev.target.closest('#pop')||ev.target.closest('.close'))$('pop').hidden=true;
+  if(ev.target.closest('[data-nav]'))toast('他の週を見ている暇はありません。今週をこなしてください。');
+  if(ev.target.closest('#view'))toast('月表示にすると現実に耐えられないため、週表示のみです。');
+  if(ev.target.closest('#today'))scrollToTime();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
+$('board').addEventListener('scroll',()=>$('pop').hidden=true);
+function scrollToTime(){
+  const b=$('board'),col=document.querySelectorAll('.dh')[25-start];
+  b.scrollTop=7*56-8;
+  b.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-b.clientWidth/2);
+}
+$('month').textContent=$('miniTitle').textContent=`${Y}年 12月`;
+let mini=[...WD].map(w=>`<span>${w}</span>`).join('');
+const first=new Date(Y,11,1).getDay();
+for(let i=0;i<42;i++){
+  const d=new Date(Y,11,1-first+i),dec=d.getMonth()===11,n=d.getDate();
+  mini+=`<span class="${!dec?'o':n===25?'x':n>=start&&n<start+7?'wk':''}">${n}</span>`;
+}
+$('mini').innerHTML=mini;
+$('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i>${name}（${EVENTS.filter(e=>e[8]===k).length}）</label>`).join('');
+$('filters').addEventListener('change',e=>{off[e.target.dataset.cat]=!e.target.checked;render()});
+render();scrollToTime();
+const PUBLIC_URL='https://claude.ai/artifact/QE39xQCR9e3K4g35G1Egzp'; // claude.ai で公開するときのURL
+const here=location.protocol==='https:'&&!/claude/.test(location.hostname)?location.href.split('#')[0]:PUBLIC_URL;
+const num=k=>EVENTS.filter(e=>e[8]===k).length;
+$('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`私の12月25日の週、予定が${EVENTS.length}件（SSR ${num('SSR')}件・UR ${num('UR')}件）でした ※全部架空`,...(here&&{url:here})});
+</script>
+</body>
+</html>
