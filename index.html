@@ -48,7 +48,7 @@ header h1{font-size:20px;font-weight:400;margin-right:20px}
   <div id="month"></div>
   <div class="sp"></div>
   <span class="tag">ネタサイト・予定は全部架空</span>
-  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="3">3日</option><option value="4">4日</option><option value="day">日</option></select>
+  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="4">4日</option><option value="day">日</option></select>
   <a class="share" id="share" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet">𝕏 で共有</a>
 </header>
 <style>
@@ -525,6 +525,16 @@ function updateShare(){
   const num=k=>shownEvents().filter(e=>e[8]===k).length;
   $('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`クリスマスも予定でいっぱい！\nSSR ${num('SSR')} | UR ${num('UR')}\n#くりぼっち回避`,...(here&&{url:here})});
 }
+// 複数日表示はパソコンなら4日、スマホなら3日
+const phoneMQ=matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
+function fitViews(){
+  const n=phoneMQ.matches?'3':'4',o=$('view').querySelector('option[value="3"],option[value="4"]');
+  o.value=n;o.textContent=n+'日';
+  if(+view)view=n;
+  $('view').value=view;
+}
+phoneMQ.addEventListener('change',()=>{fitViews();render();scrollToTime()});
+fitViews();
 render();scrollToTime();
 </script>
 <style>
