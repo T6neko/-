@@ -406,7 +406,7 @@ render();scrollToTime();
 const PUBLIC_URL='https://claude.ai/artifact/QE39xQCR9e3K4g35G1Egzp'; // claude.ai で公開するときのURL
 const here=location.protocol==='https:'&&!/claude/.test(location.hostname)?location.href.split('#')[0]:PUBLIC_URL;
 const num=k=>EVENTS.filter(e=>e[8]===k).length;
-$('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:'クリスマスも予定でいっぱい！\n#くりぼっち回避',...(here&&{url:here})});
+$('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`クリスマスも予定でいっぱい！\nSSR ${EVENTS.filter(e=>e[8]==='SSR').length} | UR ${EVENTS.filter(e=>e[8]==='UR').length}\n#くりぼっち回避`,...(here&&{url:here})});
 </script>
 <style>
 #modal{position:fixed;inset:0;z-index:25;background:#000a;display:grid;place-items:center;padding:12px}
