@@ -48,7 +48,7 @@ header h1{font-size:20px;font-weight:400;margin-right:20px}
   <div id="month"></div>
   <div class="sp"></div>
   <span class="tag">ネタサイト・予定は全部架空</span>
-  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="3">3日</option><option value="day">日</option></select>
+  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="3">3日</option><option value="4">4日</option><option value="day">日</option></select>
   <a class="share" id="share" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet">𝕏 で共有</a>
 </header>
 <style>
@@ -402,7 +402,7 @@ function make(rare){
   }
 }
 const EVENTS=[];
-for(let d=start;d<start+9;d++){ // 3日表示で週の外に出る分も作る
+for(let d=start;d<start+10;d++){ // 3日・4日表示で週の外に出る分も作る
   const o=d-25;
   // 定番の予定はたまにだけ出す
   const day=E.filter(e=>e[0]===o&&((e[1]===null&&(e[4]==='クリスマス'||e[4]==='クリスマスイブ'))||Math.random()<.12))
@@ -437,8 +437,8 @@ function layout(list){ // 重なる予定は横に並べる
   flush();return list;
 }
 let view='week', sel=25;
-const shownDays=()=>view==='day'?[sel]:Array.from({length:view==='3'?3:7},(_,i)=>(view==='3'?sel:start)+i);
-const step=dir=>{const d=Math.min(start+6,Math.max(start,sel+dir*(view==='3'?3:1)));if(d!==sel)setView(view,d);return d!==sel};
+const shownDays=()=>view==='day'?[sel]:Array.from({length:+view||7},(_,i)=>(+view?sel:start)+i); // view は 'week' 'day' '3' '4'
+const step=dir=>{const d=Math.min(start+6,Math.max(start,sel+dir*(+view||1)));if(d!==sel)setView(view,d);return d!==sel};
 const shownEvents=()=>EVENTS.filter(e=>shownDays().includes(25+e[0]));
 function setView(v,d=sel){view=v;sel=d;$('view').value=v;$('pop').hidden=true;render();scrollToTime()}
 function render(){
@@ -459,7 +459,7 @@ function render(){
     grid+='</div>';
   }
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
-  $('count').textContent=`${view==='day'?'この日':view==='3'?'この3日':'今週'}の予定：${total}件（休む予定：0件）`;
+  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:'今週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
   document.querySelector('.inner').style.setProperty('--n',shownDays().length);
   $('month').innerHTML=`<span class="year">${Y}年 </span>12月<span class="day">${view==='day'?sel+'日':''}</span>`;
