@@ -7,12 +7,12 @@
 <meta property="og:title" content="12月25日の週の予定（全部架空）">
 <meta property="og:description" content="開くたびに予定が変わるネタサイト。激レア予定を引けるかな？">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://not-kuribocchi.pages.dev/">
-<meta property="og:image" content="https://not-kuribocchi.pages.dev/og.png">
+<meta property="og:url" content="https://netuzo-calendar.pages.dev/">
+<meta property="og:image" content="https://netuzo-calendar.pages.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://not-kuribocchi.pages.dev/og.png">
+<meta name="twitter:image" content="https://netuzo-calendar.pages.dev/og.png">
 <meta name="claude:search" content="12月25日の週が予定でぎっしり埋まって見える、カレンダー風のネタサイト。予定を押すと詳細が読め、種類ごとに表示を切り替えられる。">
 <style>
 :root{--bg:#f8fafd;--panel:#fff;--line:#dde3ea;--text:#1f1f1f;--sub:#5f6368;--accent:#0b57d0;--accentbg:#c2e7ff;--pop:#fff}
@@ -142,14 +142,17 @@ header .sp{flex:1}
 #create{display:inline-block;margin:4px 0 14px;padding:14px 20px;border-radius:16px;background:var(--pop);box-shadow:0 1px 4px #0005;font-weight:600}
 .search{margin:0 0 12px;padding:9px 14px;border-radius:6px;background:var(--pop);color:var(--sub);cursor:pointer}
 .sec{display:flex;justify-content:space-between;margin-bottom:18px;font-weight:600;cursor:pointer}
-#views,.mset,.mtask,#fab,#scrim{display:none}
+#views,.mtask,#fab,#scrim{display:none}
 #rail{width:52px;flex:none;display:flex;flex-direction:column;align-items:center;gap:30px;padding-top:14px}
 #rail i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff}
 #rail i svg{width:16px;height:16px}
 #rail b{font-weight:400;font-size:22px}
-#settings{position:fixed;top:60px;right:16px;z-index:25;background:var(--pop);border-radius:10px;padding:12px 16px;box-shadow:0 4px 18px #0007}
+#settings{position:fixed;top:60px;right:16px;z-index:25;background:var(--pop);border-radius:10px;padding:6px 0;box-shadow:0 4px 18px #0007;max-height:calc(100dvh - 72px);overflow:auto}
+aside .quick{display:none}
+.quick .sw{padding:10px 16px}
+.quick button{display:block;width:100%;text-align:left;padding:10px 16px}
+.quick button:hover{background:#8882}
 .sw{display:flex;gap:10px;align-items:center;cursor:pointer}
-aside .sw.mset{display:none}
 .sw input{width:18px;height:18px}
 .dh.x{color:var(--accent)}.dh.x b{background:var(--accent);color:var(--panel)}
 .ev b{font-weight:500}
@@ -172,7 +175,8 @@ aside.open h2{display:block;margin:8px 0}
 aside.open #filters{display:block;font-size:14px}
 aside.open label{gap:10px;padding:6px 0}
 aside.open #count{display:block}
-aside.open .sw.mset{display:flex;margin-top:18px}
+aside.open .quick{display:block;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+aside.open .quick .sw,aside.open .quick button{padding:11px 14px;font-size:15px}
 #scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:21;background:#0008}
 body.camo .mtask{display:grid}
 #fab{display:grid;place-items:center;position:fixed;right:20px;bottom:24px;width:56px;height:56px;border-radius:16px;background:#2f4578;color:#dbe4ff;font-size:28px;z-index:6}
@@ -255,6 +259,7 @@ aside.open #views button{width:100%}
 </style>
 <main>
   <aside>
+    <div class="quick"><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label><button type="button" data-act="fake">日程の偽造</button><button type="button" data-act="theme">ブラックホワイト切り替え</button><button type="button" data-act="share">Xで共有</button></div>
     <button id="create" data-dummy>＋ 作成 ▾</button>
     <div id="views"><button data-view="schedule">スケジュール</button><button data-view="day">日</button><button data-view="3" class="multi">3日</button><button data-view="week">週</button><button data-view="month">月</button></div>
     <div class="mhead"><div id="miniTitle"></div><span><button data-mini="-1" aria-label="前の月">‹</button><button data-mini="1" aria-label="次の月">›</button></span></div>
@@ -266,7 +271,6 @@ aside.open #views button{width:100%}
     <h2 class="fold other" data-fold="others"><span>他のカレンダー</span><b>⌃</b></h2>
     <div id="others"><label><input type="checkbox" checked id="holiday"><i style="background:#489160"></i>日本の祝日</label></div>
     <p id="count"></p>
-    <label class="sw mset"><input type="checkbox" class="camoToggle">カモフラージュモード</label>
   </aside>
   <div class="board" id="board">
     <div id="alt" hidden></div>
@@ -281,7 +285,19 @@ aside.open #views button{width:100%}
   <nav id="rail"><i style="background:#fbbc04"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11"/></svg></i><i style="background:#4285f4"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-4-6M8 11l4 4 8-9"/></svg></i><i style="background:transparent"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-8 15-8 16 0"/></svg></i><i style="background:#34a853"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12M12 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4"/></svg></i><b>＋</b></nav>
 </main>
 <div id="scrim" hidden></div>
-<div id="settings" class="menu" hidden><button data-dummy>設定</button><button data-dummy>ゴミ箱</button><hr><button id="theme">デザイン（明るい／暗い）</button><button id="print">印刷</button><hr><button data-dummy>アドオンを取得</button><hr><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label></div>
+<div id="settings" class="menu" hidden><div class="quick"><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label><button type="button" data-act="fake">日程の偽造</button><button type="button" data-act="theme">ブラックホワイト切り替え</button><button type="button" data-act="share">Xで共有</button></div><hr><button data-dummy>設定</button><button data-dummy>ゴミ箱</button><hr><button id="print">印刷</button><hr><button data-dummy>アドオンを取得</button></div>
+<div id="fake" class="dlg" role="dialog" aria-label="日程の偽造" hidden><form id="fakeForm">
+  <h3>日程の偽造</h3>
+  <input name="title" placeholder="予定名（例：イルミネーションデート）" maxlength="40" required>
+  <input name="place" placeholder="場所（任意）" maxlength="30">
+  <label>日付<input type="date" name="date" required></label>
+  <label class="sw"><input type="checkbox" name="allday">終日</label>
+  <div class="times"><label>開始<input type="time" name="from" value="19:00" required></label><label>終了<input type="time" name="to" value="21:00" required></label></div>
+  <button class="main">この予定を偽造する</button>
+  <button type="button" data-fake="reroll">全部の予定を偽造し直す</button>
+  <button type="button" data-fake="clear">自分で偽造した予定を消す</button>
+  <button type="button" data-fake="close">閉じる</button>
+</form></div>
 <div id="viewMenu" class="menu" hidden><button data-view="day">日<kbd>D</kbd></button><button data-view="week">週<kbd>W</kbd></button><button data-view="month">月<kbd>M</kbd></button><button data-view="year">年<kbd>Y</kbd></button><button data-view="schedule">スケジュール<kbd>A</kbd></button><button data-view="4" class="multi">4日<kbd>X</kbd></button></div>
 <button id="mini-create" data-dummy aria-label="作成">＋</button>
 <button id="fab" data-dummy aria-label="作成">＋</button>
@@ -488,8 +504,9 @@ const $=id=>document.getElementById(id), WD='日月火水木金土';
 const now=new Date(), Y=now.getFullYear(), start=25-new Date(Y,11,25).getDay();
 const off=Object.fromEntries(Object.keys(RARE).map(k=>[k,false]));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hm=h=>Math.floor(h)+':'+(h%1?'30':'00');
-const ampm=h=>{const n=Math.floor(h);return (n<12?'午前'+n:'午後'+(n%12||12))+(h%1?':30':'時')};
+const mm=h=>String(Math.round(h*60)%60).padStart(2,'0');
+const hm=h=>Math.floor(h)+':'+mm(h);
+const ampm=h=>{const n=Math.floor(h)%24;return (n<12?'午前'+n:'午後'+(n%12||12))+(mm(h)==='00'?'時':':'+mm(h))};
 
 // 開くたびに予定を組み直す（要素: 日, 開始, 終了, 種類, 題名, 場所, メモ, 参加者, レア度）
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -778,7 +795,6 @@ function scrollToTime(){
 }
 $('view').addEventListener('click',()=>$('viewMenu').hidden=!$('viewMenu').hidden);
 $('holiday').addEventListener('change',e=>{off.holiday=!e.target.checked;render()});
-$('theme').addEventListener('click',()=>{const h=document.documentElement,dark=h.dataset.theme?h.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'});
 $('print').addEventListener('click',()=>print());
 document.addEventListener('click',async e=>{
   if(!e.target.closest('#view'))$('viewMenu').hidden=true;
@@ -853,6 +869,60 @@ function fitViews(){
 }
 phoneMQ.addEventListener('change',()=>{fitViews();render();scrollToTime()});
 fitViews();
+// ブラックホワイト切り替え（選んだ色は覚えておく）
+try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}
+function toggleTheme(){
+  const h=document.documentElement,dark=h.dataset.theme?h.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  h.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',h.dataset.theme)}catch{}
+}
+// 日程の偽造：自分で作った予定はこのブラウザに保存する
+let fakes=[];try{const a=JSON.parse(localStorage.getItem('fakes'));if(Array.isArray(a))fakes=a}catch{}
+const saveFakes=()=>{try{localStorage.setItem('fakes',JSON.stringify(fakes))}catch{}};
+function pushFake(f){
+  const [y,m,d]=f.date.split('-').map(Number);
+  EVENTS.push([idx(new Date(y,m-1,d))-25,f.s,f.t,'neta',f.title,f.place,'自分で偽造した予定。','',f.rare]);
+}
+function rebuild(){ // 偽造した予定を残して、ほかを作り直す
+  EVENTS.length=0;made.clear();for(const k in usedByMonth)delete usedByMonth[k];
+  fakes.forEach(pushFake);$('pop').hidden=true;render();scrollToTime();
+}
+fakes.forEach(pushFake);
+const fakeForm=$('fakeForm').elements;
+fakeForm.allday.addEventListener('change',()=>{const on=fakeForm.allday.checked;document.querySelector('#fake .times').hidden=on;fakeForm.from.disabled=fakeForm.to.disabled=on});
+$('fakeForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const title=fakeForm.title.value.trim(), num=v=>{const [h,m]=v.split(':').map(Number);return h+m/60};
+  if(!title)return toast('予定名を入れてください。');
+  let s=null,t=null;
+  if(!fakeForm.allday.checked){
+    s=num(fakeForm.from.value);t=num(fakeForm.to.value);
+    if(t===0)t=24;
+    if(t<=s)return toast('終了は開始より後にしてください。');
+  }
+  const f={date:fakeForm.date.value,s,t,title,place:fakeForm.place.value.trim(),rare:roll()};
+  fakes.push(f);saveFakes();pushFake(f);
+  $('fake').hidden=true;fakeForm.title.value=fakeForm.place.value='';
+  const [y,m,d]=f.date.split('-').map(Number);
+  setView(view==='year'?'week':view,idx(new Date(y,m-1,d)));
+  if(s!==null&&!isAlt())$('board').scrollTop=Math.max(0,s*56-60);
+  toast('予定を偽造しました。');
+});
+$('fake').addEventListener('click',e=>{
+  const act=e.target.dataset.fake;
+  if(e.target.id==='fake'||act)$('fake').hidden=true;
+  if(act==='reroll'){rebuild();toast('予定を偽造し直しました。')}
+  if(act==='clear'){fakes=[];saveFakes();rebuild();toast('自分で偽造した予定を消しました。')}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('fake').hidden=true});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='theme')return toggleTheme();
+  drawer(false);$('settings').hidden=true;
+  if(b.dataset.act==='share')return openShare();
+  const x=dateOf(view==='week'&&shownDays().includes(25)?25:sel), p=n=>String(n).padStart(2,'0');
+  fakeForm.date.value=`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`;
+  $('fake').hidden=false;
+});
 ready=true;
 render();scrollToTime();
 </script>
@@ -863,6 +933,13 @@ render();scrollToTime();
 #modal .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 #modal .btns>*{border:1px solid var(--line);border-radius:20px;padding:8px 16px;color:inherit;text-decoration:none}
 #modal p{font-size:12px;color:var(--sub)}
+.dlg{position:fixed;inset:0;z-index:25;background:#000a;display:grid;place-items:center;padding:12px}
+.dlg form{display:grid;gap:10px;background:var(--pop);border-radius:16px;padding:18px;width:min(360px,100%);max-height:94dvh;overflow:auto}
+.dlg input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;font-size:16px}
+.dlg label:not(.sw){display:grid;gap:4px;font-size:12px;color:var(--sub);min-width:0}
+.dlg .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg button{border:1px solid var(--line);border-radius:20px;padding:9px 16px}
+.dlg button.main{background:var(--accentbg);border-color:transparent}
 </style>
 <div id="modal" role="dialog" aria-label="共有" hidden><div>
   <img id="preview" alt="今の予定の画像">
@@ -901,7 +978,7 @@ function drawImage(){ // 今見えている画面を、そのまま撮ったよ�
   };
   const walk=el=>{
     const cs=getComputedStyle(el);
-    if(cs.display==='none'||el.matches('#pop,#modal,#toast,#settings,#viewMenu,#scrim,script,style,[hidden]'))return;
+    if(cs.display==='none'||el.matches('#pop,#modal,#fake,#toast,#settings,#viewMenu,#scrim,script,style,[hidden]'))return;
     const b=el.getBoundingClientRect(),x=b.left,y=el.id==='fab'?H-(innerHeight-b.top):b.top+BAR,w=b.width;
     if(el.tagName==='svg'){ // アイコン
       if(!w)return;g.save();g.translate(x,y);g.scale(w/24,b.height/24);g.strokeStyle=cs.color;g.lineWidth=2;g.lineCap=g.lineJoin='round';
