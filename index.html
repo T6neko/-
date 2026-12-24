@@ -13,7 +13,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://netuzo-calendar.pages.dev/og.png?v=3">
-<meta name="claude:search" content="12月25日の週が予定でぎっしり埋まって見える、カレンダー風のネタサイト。予定を押すと詳細が読め、種類ごとに表示を切り替えられる。">
+<meta name="claude:search" content="今週が予定でぎっしり埋まって見える、カレンダー風のネタサイト。予定を押すと詳細が読め、種類ごとに表示を切り替えられる。">
 <style>
 :root{--bg:#f8fafd;--panel:#fff;--line:#dde3ea;--text:#1f1f1f;--sub:#5f6368;--accent:#0b57d0;--accentbg:#c2e7ff;--pop:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1b1b;--panel:#131314;--line:#37393b;--text:#e3e3e3;--sub:#aeb1b5;--accent:#a8c7fa;--accentbg:#004a77;--pop:#282a2c}}
@@ -103,7 +103,7 @@ header{padding:10px 10px;gap:8px}
 header .sp{order:0}
 #view{order:0;padding:3px 4px;border:0;background:var(--mbg);font-size:14px}
 #today{order:1;font-size:0;padding:0;width:28px;height:28px;border:2px solid var(--text);border-radius:7px;flex:none}
-#today::after{content:"25";font-size:12px;font-weight:700}
+#today::after{content:attr(data-d);font-size:12px;font-weight:700}
 .share{order:2}
 aside{display:none}aside.open{display:block}
 .board{margin:0;border-radius:0}
@@ -503,7 +503,7 @@ const MORE=[
 ];
 const RARE={N:['N ふつう','#5f7d95'],R:['R ちょっとレア','#2e8b57'],SR:['SR レア','#8e44ad'],SSR:['SSR 激レア','#e8a800'],UR:['UR 伝説','#e53935']};
 const $=id=>document.getElementById(id), WD='日月火水木金土';
-const now=new Date(), Y=now.getFullYear(), start=25-new Date(Y,11,25).getDay();
+const now=new Date(), Y=now.getFullYear();
 const off=Object.fromEntries(Object.keys(RARE).map(k=>[k,false]));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mm=h=>String(Math.round(h*60)%60).padStart(2,'0');
@@ -675,7 +675,9 @@ function layout(list){ // 重なる予定は横に並べる
   }
   flush();return list;
 }
-let view='week', sel=25, ready=false;
+const TODAY=idx(new Date(Y,now.getMonth(),now.getDate())); // 開いた日
+let view='week', sel=TODAY, ready=false;
+document.querySelector('.logo').textContent=now.getDate();$('today').dataset.d=now.getDate();
 const range=(a,n)=>Array.from({length:n},(_,i)=>a+i);
 const isAlt=()=>['month','year','schedule'].includes(view);
 const weekStart=d=>d-dateOf(d).getDay();
@@ -693,7 +695,7 @@ function render(){
   for(let h=0;h<24;h++)grid+=`<div class="lab">${h?`<span class="tl">${(h<12?'午前'+h:'午後'+(h===12?12:h-12))}時</span><span class="ts">${h}:00</span>`:''}</div>`;
   grid+='</div>';
   for(const d of shownDays()){
-    const x=d===25, date=dateOf(d);ensure(d);
+    const x=d===TODAY, date=dateOf(d);ensure(d);
     const list=EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e));
     total+=list.length;
     days+=`<div class="dh${x?' x':''}" data-day="${d}">${WD[date.getDay()]}<b>${date.getDate()}</b></div>`;
@@ -709,10 +711,10 @@ function render(){
   if(isAlt())total=renderAlt();
   $('view').textContent=`${{week:'週',day:'日',month:'月',year:'年',schedule:'スケジュール'}[view]||view+'日'} ▾`;
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
-  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:view==='month'||view==='year'?'この月':view==='schedule'?'この2週間':shownDays().includes(25)?'今週':'この週'}の予定：${total}件（休む予定：0件）`;
+  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:view==='month'||view==='year'?'この月':view==='schedule'?'この2週間':shownDays().includes(TODAY)?'今週':'この週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
   document.querySelector('.inner').style.setProperty('--n',shownDays().length);
-  const head=dateOf(view==='week'&&shownDays().includes(25)?25:sel), hy=head.getFullYear();
+  const head=dateOf(view==='week'&&shownDays().includes(TODAY)?TODAY:sel), hy=head.getFullYear();
   $('month').classList.toggle('far',hy!==Y);
   $('month').innerHTML=view==='year'?`${hy}年`:`<span class="${hy===Y?'year':''}">${hy}年 </span>${head.getMonth()+1}月<span class="day">${view==='day'?head.getDate()+'日':''}</span>`;
   updateShare();
@@ -734,20 +736,20 @@ function renderAlt(){
       total+=list.length;
       const items=list.slice(0,max).map(o=>{const [,st,,,title]=o.e,c=o.e[8];
         return st===null||phoneMQ.matches?`<button class="chip c-${c}" data-id="${o.id}">${esc(title)}</button>`:`<button class="line" data-id="${o.id}"><i class="c-${c}"></i>${ampm(st)} ${esc(title)}</button>`}).join('');
-      return `<div class="cell${own?'':' o'}${d===25?' x':''}" data-day="${d}">${i<7?`<small>${WD[i]}</small>`:''}<b>${n===1?`${date.getMonth()+1}月 1日`:n}</b>${items}${list.length>max?`<span class="more">他 ${list.length-max} 件</span>`:''}</div>`;
+      return `<div class="cell${own?'':' o'}${d===TODAY?' x':''}" data-day="${d}">${i<7?`<small>${WD[i]}</small>`:''}<b>${n===1?`${date.getMonth()+1}月 1日`:n}</b>${items}${list.length>max?`<span class="more">他 ${list.length-max} 件</span>`:''}</div>`;
     })+'</div>';
   }else if(view==='schedule'){
     for(const d of shownDays()){
       const list=byDay(d),date=dateOf(d);if(!list.length)continue;
       total+=list.length;
-      html+=`<div class="agenda${d===25?' x':''}"><div class="when" data-day="${d}"><b>${date.getDate()}</b><span>${date.getMonth()+1}月, ${WD[date.getDay()]}</span></div><div>`+list.map(o=>{const [,st,t,,title,place]=o.e;
+      html+=`<div class="agenda${d===TODAY?' x':''}"><div class="when" data-day="${d}"><b>${date.getDate()}</b><span>${date.getMonth()+1}月, ${WD[date.getDay()]}</span></div><div>`+list.map(o=>{const [,st,t,,title,place]=o.e;
         return `<button data-id="${o.id}"><i class="c-${o.e[8]}"></i><span class="t">${clock(st,t)}</span><span class="n">${esc(title)}${place?`<small>${esc(place)}</small>`:''}</span></button>`}).join('')+'</div></div>';
     }
   }else{
     total=shownEvents().filter(e=>!hidden(e)).length;
     html='<div class="year-grid">'+range(0,12).map(m=>`<section data-month="${m}"><h3>${m+1}月</h3><div class="mini">${[...WD].map(w=>`<span>${w}</span>`).join('')}${monthCells(y,m,date=>{
       const d=idx(date),own=date.getMonth()===m;
-      return `<span class="${!own?'o':d===25?'x':''}"${own?` data-day="${d}"`:''}>${date.getDate()}</span>`})}</div></section>`).join('')+'</div>';
+      return `<span class="${!own?'o':d===TODAY?'x':''}"${own?` data-day="${d}"`:''}>${date.getDate()}</span>`})}</div></section>`).join('')+'</div>';
   }
   $('alt').innerHTML=html;
   return total;
@@ -780,8 +782,7 @@ document.addEventListener('click',ev=>{
   }
   if(head)setView('day',+head.dataset.day);
   if(ev.target.closest('#today')){
-    const t=idx(new Date(now.getFullYear(),now.getMonth(),now.getDate()));
-    setView(view,t>=start&&t<start+7?t:25);
+    setView(view,TODAY);
   }
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
@@ -791,7 +792,7 @@ function scrollToTime(){
   if(isAlt()){
     const m=view==='year'&&document.querySelector(`[data-month="${dateOf(sel).getMonth()}"]`);
     b.scrollTop=0;b.scrollLeft=0;if(m)b.scrollTop=m.getBoundingClientRect().top-b.getBoundingClientRect().top;return}
-  const col=document.querySelector(`.dh[data-day="${view==='week'&&shownDays().includes(25)?25:sel}"]`);
+  const col=document.querySelector(`.dh[data-day="${view==='week'&&shownDays().includes(TODAY)?TODAY:sel}"]`);
   b.scrollTop=7*56-8;
   b.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-b.clientWidth/2);
 }
@@ -817,13 +818,13 @@ $('board').addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dir=dx<0?1:-1;
   if(!isAlt()&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
 },{passive:true});
-var miniMonth=11; // 今年の1月を0とした通し番号
+var miniMonth=now.getMonth(); // 今年の1月を0とした通し番号
 function drawMini(){
-  const date=new Date(Y,miniMonth,1), week=view==='week'?shownDays():range(start,7);
+  const date=new Date(Y,miniMonth,1), week=view==='week'?shownDays():range(weekStart(TODAY),7);
   $('miniTitle').textContent=`${date.getFullYear()}年 ${date.getMonth()+1}月`;
   $('mini').innerHTML=[...WD].map(w=>`<span>${w}</span>`).join('')+range(0,42).map(i=>{
     const x=new Date(Y,miniMonth,1-date.getDay()+i),d=idx(x);
-    return `<span class="${x.getMonth()!==date.getMonth()?'o':''} ${d===25?'x':week.includes(d)?'wk':''}" data-day="${d}">${x.getDate()}</span>`}).join('');
+    return `<span class="${x.getMonth()!==date.getMonth()?'o':''} ${d===TODAY?'x':week.includes(d)?'wk':''}" data-day="${d}">${x.getDate()}</span>`}).join('');
 }
 drawMini();
 $('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i><span data-name="${k}"></span></label>`).join('');
@@ -925,7 +926,7 @@ document.addEventListener('click',e=>{
   openFake();
 });
 function openFake(){
-  const x=dateOf(view==='week'&&shownDays().includes(25)?25:sel), p=n=>String(n).padStart(2,'0');
+  const x=dateOf(view==='week'&&shownDays().includes(TODAY)?TODAY:sel), p=n=>String(n).padStart(2,'0');
   fakeForm.date.value=`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`;
   $('fake').hidden=false;
 }
