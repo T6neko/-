@@ -831,7 +831,7 @@ const PUBLIC_URL='https://claude.ai/artifact/QE39xQCR9e3K4g35G1Egzp'; // claude.
 const here=location.protocol==='https:'&&!/claude/.test(location.hostname)?location.href.split('#')[0]:PUBLIC_URL;
 function updateShare(){
   const num=k=>shownEvents().filter(e=>e[8]===k).length;
-  $('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`クリスマスも予定でいっぱい！\nSSR ${num('SSR')} | UR ${num('UR')}\n#くりぼっち回避`,...(here&&{url:here})});
+  $('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`今日も予定でいっぱい！\nSSR ${num('SSR')} | UR ${num('UR')}\nhttps://netuzo-calendar.pages.dev/\n#ぼっち回避`});
 }
 // カモフラージュモード：レア度をふつうのカレンダー名にして、共有ボタンをアイコンにする
 const CAMO={N:['仕事','#4b99d2'],R:['プライベート','#489160'],SR:['家族','#d85675'],SSR:['友だち','#c99a3f'],UR:['ToDo リスト','#7b8fd9']};
@@ -1049,7 +1049,7 @@ function openShare(){
   });
 }
 $('share').addEventListener('click',e=>{e.preventDefault();openShare()});
-$('imgShare').onclick=()=>navigator.share({files:[shot],text:new URL($('share').href).searchParams.get('text'),...(here&&{url:here})}).catch(e=>{if(e.name!=='AbortError')toast('共有できませんでした。画像を保存して投稿してください。')});
+$('imgShare').onclick=()=>navigator.share({files:[shot],text:new URL($('share').href).searchParams.get('text')}).catch(e=>{if(e.name!=='AbortError')toast('共有できませんでした。画像を保存して投稿してください。')});
 $('imgCopy').onclick=()=>navigator.clipboard.write([new ClipboardItem({'image/png':shot})]).then(()=>toast('画像をコピーしました。投稿画面に貼り付けてください。'),()=>toast('コピーできませんでした。画像を保存してください。'));
 $('modalClose').onclick=()=>$('modal').hidden=true;
 $('modal').onclick=e=>{if(e.target.id==='modal')$('modal').hidden=true};
