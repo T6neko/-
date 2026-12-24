@@ -48,7 +48,7 @@ header h1{font-size:20px;font-weight:400;margin-right:20px}
   <div id="month"></div>
   <div class="sp"></div>
   <span class="tag">ネタサイト・予定は全部架空</span>
-  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="day">日</option></select>
+  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="3">3日</option><option value="day">日</option></select>
   <a class="share" id="share" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet">𝕏 で共有</a>
 </header>
 <style>
@@ -69,7 +69,7 @@ aside input{width:16px;height:16px}
 <style>
 .inner{min-width:860px}
 .head{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr))}
+.row{display:grid;grid-template-columns:60px repeat(var(--n,7),minmax(0,1fr))}
 .dh{text-align:center;padding:6px 0 4px;font-size:11px;color:var(--sub)}
 .dh b{display:block;margin:2px auto 0;width:42px;height:42px;border-radius:50%;font-size:24px;font-weight:400;line-height:42px;color:var(--text)}
 .dh.x b{background:var(--accentbg)}
@@ -402,7 +402,7 @@ function make(rare){
   }
 }
 const EVENTS=[];
-for(let d=start;d<start+7;d++){
+for(let d=start;d<start+9;d++){ // 3日表示で週の外に出る分も作る
   const o=d-25;
   // 定番の予定はたまにだけ出す
   const day=E.filter(e=>e[0]===o&&((e[1]===null&&(e[4]==='クリスマス'||e[4]==='クリスマスイブ'))||Math.random()<.12))
@@ -437,7 +437,8 @@ function layout(list){ // 重なる予定は横に並べる
   flush();return list;
 }
 let view='week', sel=25;
-const shownDays=()=>view==='day'?[sel]:Array.from({length:7},(_,i)=>start+i);
+const shownDays=()=>view==='day'?[sel]:Array.from({length:view==='3'?3:7},(_,i)=>(view==='3'?sel:start)+i);
+const step=dir=>{const d=Math.min(start+6,Math.max(start,sel+dir*(view==='3'?3:1)));if(d!==sel)setView(view,d);return d!==sel};
 const shownEvents=()=>EVENTS.filter(e=>shownDays().includes(25+e[0]));
 function setView(v,d=sel){view=v;sel=d;$('view').value=v;$('pop').hidden=true;render();scrollToTime()}
 function render(){
@@ -458,11 +459,12 @@ function render(){
     grid+='</div>';
   }
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
-  $('count').textContent=`${view==='day'?'この日':'今週'}の予定：${total}件（休む予定：0件）`;
+  $('count').textContent=`${view==='day'?'この日':view==='3'?'この3日':'今週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
   document.querySelector('.inner').style.setProperty('--n',shownDays().length);
   $('month').innerHTML=`<span class="year">${Y}年 </span>12月<span class="day">${view==='day'?sel+'日':''}</span>`;
   updateShare();
+  countRarity();
 }
 let toastTimer;
 function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
@@ -483,20 +485,18 @@ document.addEventListener('click',ev=>{
   if(!ev.target.closest('#pop')||ev.target.closest('.close'))$('pop').hidden=true;
   const nav=ev.target.closest('[data-nav]'),head=ev.target.closest('[data-day]');
   if(nav){
-    const d=sel+(nav.dataset.nav==='next'?1:-1);
-    if(view==='day'&&d>=start&&d<start+7)setView('day',d);
-    else toast('他の週を見ている暇はありません。今週をこなしてください。');
+    if(view==='week'||!step(nav.dataset.nav==='next'?1:-1))toast('他の週を見ている暇はありません。今週をこなしてください。');
   }
   if(head)setView('day',+head.dataset.day);
   if(ev.target.closest('#today')){
     const t=now.getMonth()===11&&now.getDate()>=start&&now.getDate()<start+7?now.getDate():25;
-    if(view==='day')setView('day',t);else scrollToTime();
+    if(view!=='week')setView(view,t);else scrollToTime();
   }
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
 $('board').addEventListener('scroll',()=>$('pop').hidden=true);
 function scrollToTime(){
-  const b=$('board'),col=document.querySelector(`.dh[data-day="${view==='day'?sel:25}"]`);
+  const b=$('board'),col=document.querySelector(`.dh[data-day="${view==='week'?25:sel}"]`);
   b.scrollTop=7*56-8;
   b.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-b.clientWidth/2);
 }
@@ -506,8 +506,8 @@ $('menu').addEventListener('click',()=>document.querySelector('aside').classList
 let tx,ty;
 $('board').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $('board').addEventListener('touchend',e=>{
-  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,d=sel+(dx<0?1:-1);
-  if(view==='day'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&d>=start&&d<start+7)setView('day',d);
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dir=dx<0?1:-1;
+  if(view!=='week'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
 },{passive:true});
 let mini=[...WD].map(w=>`<span>${w}</span>`).join('');
 const first=new Date(Y,11,1).getDay();
@@ -516,11 +516,11 @@ for(let i=0;i<42;i++){
   mini+=`<span class="${!dec?'o':n===25?'x':n>=start&&n<start+7?'wk':''}">${n}</span>`;
 }
 $('mini').innerHTML=mini;
-$('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i>${name}（${EVENTS.filter(e=>e[8]===k).length}）</label>`).join('');
+$('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i>${name}（<span data-n="${k}"></span>）</label>`).join('');
+function countRarity(){for(const el of document.querySelectorAll('[data-n]'))el.textContent=shownEvents().filter(e=>e[8]===el.dataset.n).length}
 $('filters').addEventListener('change',e=>{off[e.target.dataset.cat]=!e.target.checked;render()});
 const PUBLIC_URL='https://claude.ai/artifact/QE39xQCR9e3K4g35G1Egzp'; // claude.ai で公開するときのURL
 const here=location.protocol==='https:'&&!/claude/.test(location.hostname)?location.href.split('#')[0]:PUBLIC_URL;
-const num=k=>EVENTS.filter(e=>e[8]===k).length;
 function updateShare(){
   const num=k=>shownEvents().filter(e=>e[8]===k).length;
   $('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`クリスマスも予定でいっぱい！\nSSR ${num('SSR')} | UR ${num('UR')}\n#くりぼっち回避`,...(here&&{url:here})});
