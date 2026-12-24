@@ -372,6 +372,23 @@ SR:['二度とないかもしれない。','写真を撮っておく。','誰も
 SSR:['失礼のないように。','手土産はみかん。','このことは内密に。','正装（サンタ帽）で参加。','緊張して前日は眠れない。','名刺を100枚持参。'],
 UR:['語り継がれる1日。','失敗すると年が明けない。','宇宙服はレンタル。','帰りの便は未定。','人類代表として参加。','もう後には引けない。']
 };
+// クリスマスとイブに多めに出す、遊びとデートの予定 [レア度, 種類, 前半, 後半, 場所, 時間の候補, 前置き]
+const XW=W('友だちと サークルのみんなと バイト仲間と いつものメンバーと 幼なじみと いとこと 家族と 先輩たちと ゼミのみんなと 地元の友だちと'),
+      XD=W('恋人と 気になる人と 好きな人と 付き合いたての二人で 記念日の二人で 誘えた相手と');
+// 後半は「内容@場所」
+const XMAS=[
+['N','xmas',XW,W('クリスマス会@友だちの家 プレゼント交換@ファミレス ケーキ作り@自宅 チキンパーティー@友だちの家 たこ焼きパーティー@自宅 カラオケ@カラオケ店 イルミネーション巡り@並木道 ボウリング@ボウリング場 映画鑑賞@映画館 鍋パーティー@自宅 ゲーム大会@友だちの家 クリスマスマーケット@広場 ビュッフェ@レストラン お泊まり会@友だちの家')],
+['N','love',XD,W('イルミネーションを見る@並木道 ディナー@レストラン 映画デート@映画館 水族館デート@水族館 遊園地デート@遊園地 クリスマスマーケット巡り@広場 プレゼント交換@喫茶店 ケーキを食べる@ケーキ屋 カフェでまったり@喫茶店 夜景を見に行く@展望台 スケート@スケート場 手をつないで散歩@公園 ツリーの前で待ち合わせ@駅前 プラネタリウム@科学館')],
+['SR','love',XD,W('予約の取れない店でディナー@夜景の見える店 観覧車のてっぺんを狙う@観覧車 サプライズ作戦@秘密の場所 ホワイトクリスマスを待つ@並木道 おそろいのマフラー探し@ショッピングモール 終電まで語る@駅のベンチ')]
+];
+function makeXmas(rare){
+  for(let n=0;n<30;n++){
+    const [r,c,a,b]=pick(XMAS.filter(x=>x[0]===rare)), [act,place]=pick(b).split('@'), t=pick(a)+act;
+    if(used.has(t))continue;
+    used.add(t);
+    return [pick([1.5,2,3]),c,t,place,pick(r==='SR'?['絶対に遅刻しない。','前日から緊張している。','プレゼントはかばんの底に隠す。']:['プレゼントを忘れない。','予約済み。','おしゃれして行く。','写真をたくさん撮る。','寒いので上着必須。','楽しみで早起き。',''])];
+  }
+}
 const used=new Set();
 const roll=()=>{const r=Math.random();return r<.012?'UR':r<.06?'SSR':r<.18?'SR':r<.45?'R':'N'};
 function make(rare){
@@ -392,11 +409,15 @@ for(let d=start;d<start+7;d++){
     .map(e=>[...e.slice(0,7),e[7]||'',e[3]==='neta'?'R':'N']);
   const add=(o===0?14:10)+(Math.random()*3|0);
   for(let n=0;n<add;n++){
-    const rare=roll(), made=make(rare); if(!made)continue;
+    const rare=roll();
+    // 24日と25日は約7割を遊びかデートにする
+    const made=(o===0||o===-1)&&(rare==='N'||rare==='SR'||Math.random()<.3)&&Math.random()<.9?makeXmas(rare==='SR'?'SR':'N'):make(rare);
+    if(!made)continue;
     const [len,c,title,place,memo]=made;
     let best=8,score=Infinity;
     for(let t=0;t<20;t++){
-      const s=7+(Math.random()*(16-len)*2|0)/2;
+      const from=(o===0||o===-1)&&(c==='love'||c==='xmas')?10:7;
+      const s=from+(Math.random()*(23-from-len)*2|0)/2;
       const hit=day.filter(e=>e[1]!==null&&e[1]<s+len&&e[2]>s).length;
       if(hit<score){score=hit;best=s}
     }
