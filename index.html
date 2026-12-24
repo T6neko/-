@@ -408,5 +408,83 @@ const here=location.protocol==='https:'&&!/claude/.test(location.hostname)?locat
 const num=k=>EVENTS.filter(e=>e[8]===k).length;
 $('share').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:`私の12月25日の週、予定が${EVENTS.length}件（SSR ${num('SSR')}件・UR ${num('UR')}件）でした ※全部架空`,...(here&&{url:here})});
 </script>
+<style>
+#modal{position:fixed;inset:0;z-index:25;background:#000a;display:grid;place-items:center;padding:12px}
+#modal>div{background:var(--pop);border-radius:16px;padding:16px;width:min(440px,100%);max-height:94dvh;overflow:auto;text-align:center}
+#modal img{max-width:100%;max-height:52dvh;border-radius:8px}
+#modal .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+#modal .btns>*{border:1px solid var(--line);border-radius:20px;padding:8px 16px;color:inherit;text-decoration:none}
+#modal p{font-size:12px;color:var(--sub)}
+</style>
+<div id="modal" role="dialog" aria-label="共有" hidden><div>
+  <img id="preview" alt="今の予定の画像">
+  <div class="btns">
+    <button id="imgShare">画像を共有</button>
+    <button id="imgCopy">画像をコピー</button>
+    <a id="imgSave" download="calendar.png">画像を保存</a>
+    <a id="post" target="_blank" rel="noopener">𝕏 の投稿画面を開く</a>
+    <button id="modalClose">閉じる</button>
+  </div>
+  <p>PCは「画像をコピー」してから投稿画面に貼り付け。スマホは「画像を共有」でXを選ぶか、画像を長押しで保存できます。</p>
+</div></div>
+<script>
+function drawImage(){ // 今の予定を 1200×1700 の画像にする
+  const W=1200,H=1700,L=56,CW=(W-L-12)/7,TOP=300,HH=(H-TOP-60)/24;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const font=(px,w=400)=>g.font=`${w} ${px}px "Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif`;
+  const text=(t,x,y,c,px,w)=>{g.fillStyle=c;font(px,w);g.fillText(t,x,y)};
+  const paint=(k,x,y,w,h)=>{
+    let f=RARE[k][1];
+    if(k==='UR'){f=g.createLinearGradient(x,y,x+w,y+h);['#e53935','#fb8c00','#d81b60','#5e35b1'].forEach((c,i)=>f.addColorStop(i/3,c))}
+    g.fillStyle=f;g.beginPath();g.rect(x,y,w,h);g.fill();
+  };
+  const wrap=(t,x,y,w,h,c)=>{ // 枠の中で折り返す
+    g.fillStyle=c;font(15,700);let line='',yy=y+17;
+    for(const ch of t){if(line&&g.measureText(line+ch).width>w-8){if(yy>y+h)return;g.fillText(line,x+4,yy);line='';yy+=18}line+=ch}
+    if(yy<=y+h)g.fillText(line,x+4,yy);
+  };
+  g.fillStyle='#131314';g.fillRect(0,0,W,H);
+  text(`${Y}年 12月25日の週の予定`,32,66,'#fff',42,700);
+  text(`全${EVENTS.length}件　SSR ${EVENTS.filter(e=>e[8]==='SSR').length}件・UR ${EVENTS.filter(e=>e[8]==='UR').length}件`,32,116,'#ffe27a',30,700);
+  let x=32;for(const k in RARE){paint(k,x,138,22,22);text(k,x+30,157,'#ccc',20);x+=100}
+  for(let i=0;i<7;i++){
+    const d=start+i,cx=L+i*CW;
+    if(d===25){g.fillStyle='#004a77';g.fillRect(cx,174,CW,48)}
+    g.textAlign='center';text(`${d}（${WD[i]}）`,cx+CW/2,207,'#fff',26);g.textAlign='left';
+    const list=EVENTS.filter(e=>e[0]===d-25);
+    list.filter(e=>e[1]===null).slice(0,3).forEach((e,n)=>{
+      const y=226+n*24;paint(e[8],cx+2,y,CW-4,22);
+      g.save();g.beginPath();g.rect(cx+2,y,CW-4,22);g.clip();text(e[4],cx+6,y+17,e[8]==='SSR'?'#202124':'#fff',15);g.restore();
+    });
+    for(const o of layout(list.filter(e=>e[1]!==null).map(e=>({e})))){
+      const e=o.e,w=(CW-4)/o.n,ex=cx+2+o.i*w,y=TOP+e[1]*HH,h=(e[2]-e[1])*HH-2;
+      paint(e[8],ex,y,w-2,h);
+      g.save();g.beginPath();g.rect(ex,y,w-2,h);g.clip();wrap(e[4],ex,y,w-2,h,e[8]==='SSR'?'#202124':'#fff');g.restore();
+    }
+    g.fillStyle='#37393b';g.fillRect(cx,TOP,1,24*HH);
+  }
+  for(let h=0;h<24;h++)text(h+':00',6,TOP+h*HH+14,'#888',15);
+  text('※ネタサイト・予定は全部架空',32,H-22,'#999',20);
+  g.textAlign='right';text(location.protocol==='https:'?location.host:'',W-24,H-22,'#a8c7fa',22);
+  return cv;
+}
+let shot;
+function openShare(){
+  drawImage().toBlob(blob=>{
+    shot=new File([blob],'calendar.png',{type:'image/png'});
+    const url=URL.createObjectURL(blob);
+    $('preview').src=url;$('imgSave').href=url;$('post').href=$('share').href;
+    $('imgShare').hidden=!navigator.canShare?.({files:[shot]});
+    $('imgCopy').hidden=!(window.ClipboardItem&&navigator.clipboard?.write);
+    $('modal').hidden=false;
+  });
+}
+$('share').addEventListener('click',e=>{e.preventDefault();openShare()});
+$('imgShare').onclick=()=>navigator.share({files:[shot],text:new URL($('share').href).searchParams.get('text'),...(here&&{url:here})}).catch(e=>{if(e.name!=='AbortError')toast('共有できませんでした。画像を保存して投稿してください。')});
+$('imgCopy').onclick=()=>navigator.clipboard.write([new ClipboardItem({'image/png':shot})]).then(()=>toast('画像をコピーしました。投稿画面に貼り付けてください。'),()=>toast('コピーできませんでした。画像を保存してください。'));
+$('modalClose').onclick=()=>$('modal').hidden=true;
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
+</script>
 </body>
 </html>
