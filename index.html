@@ -547,63 +547,83 @@ render();scrollToTime();
   <p>PCは「画像をコピー」してから投稿画面に貼り付け。スマホは「画像を共有」でXを選ぶか、画像を長押しで保存できます。</p>
 </div></div>
 <script>
-function imageSize(){ // スマホは画面と同じ大きさ、それ以外は 1200×1700
-  const w=Math.min(screen.width,screen.height),h=Math.max(screen.width,screen.height);
-  if(!(matchMedia('(pointer:coarse)').matches&&w<600))return [1200,1700,1];
-  const px=Math.round(w*(devicePixelRatio||1));
-  return [720,Math.round(720*h/w),px/720];
-}
-function drawImage(){
-  const [W,H,scale]=imageSize(),days=shownDays(),day=days.length===1,list0=shownEvents();
-  const phone=W<1000,L=phone?44:56,CW=(W-L-(phone?6:12))/days.length;
+function drawImage(){ // 今見えている画面を、そのまま撮ったように描く
+  const coarse=matchMedia('(pointer:coarse)').matches, phone=coarse&&Math.min(screen.width,screen.height)<600&&innerWidth<innerHeight;
+  const W=phone?screen.width:innerWidth, H=phone?Math.max(screen.height,innerHeight+32):innerHeight, BAR=phone?32:0;
+  const scale=Math.min(3,Math.max(2,devicePixelRatio||1));
   const cv=document.createElement('canvas');cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);
-  const g=cv.getContext('2d');g.scale(scale,scale);
-  const font=(px,w=400)=>g.font=`${w} ${px}px "Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif`;
-  const text=(t,x,y,c,px,w)=>{g.fillStyle=c;font(px,w);g.fillText(t,x,y)};
-  const paint=(k,x,y,w,h)=>{
-    let f=RARE[k][1];
-    if(k==='UR'){f=g.createLinearGradient(x,y,x+w,y+h);['#e53935','#fb8c00','#d81b60','#5e35b1'].forEach((c,i)=>f.addColorStop(i/3,c))}
-    g.fillStyle=f;g.fillRect(x,y,w,h);
-  };
-  const wrap=(t,x,y,w,h,c,px)=>{ // 枠の中で折り返す
-    g.fillStyle=c;font(px,700);let line='',yy=y+px+1;
-    for(const ch of t){if(line&&g.measureText(line+ch).width>w-6){if(yy>y+h)return;g.fillText(line,x+3,yy);line='';yy+=px+3}line+=ch}
-    if(yy<=y+h+2)g.fillText(line,x+3,yy);
-  };
-  const ink=k=>k==='SSR'?'#202124':'#fff';
-  g.fillStyle=phone?'#1e1f23':'#131314';g.fillRect(0,0,W,H);
-  const top=phone?Math.round(H*.05):0;
-  text(day?`${Y}年12月${sel}日の予定`:`${Y}年 12月25日の週の予定`,24,top+60,'#fff',phone?38:42,700);
-  text(`全${list0.length}件　SSR ${list0.filter(e=>e[8]==='SSR').length}件・UR ${list0.filter(e=>e[8]==='UR').length}件`,24,top+108,'#ffe27a',30,700);
-  let x=24;for(const k in RARE){paint(k,x,top+130,22,22);text(k,x+30,top+149,'#ccc',20);x+=100}
-  const allDay=Math.max(0,...days.map(d=>list0.filter(e=>e[0]===d-25&&e[1]===null).length));
-  const headY=top+170,TOP=headY+52+Math.min(allDay,3)*24+8,HH=(H-TOP-(phone?70:60))/24;
-  days.forEach((d,i)=>{
-    const cx=L+i*CW,wd=WD[new Date(Y,11,d).getDay()],list=list0.filter(e=>e[0]===d-25);
-    if(d===25){g.fillStyle=phone?'#a8c7fa':'#004a77';if(phone){g.beginPath();g.roundRect?g.roundRect(cx+2,headY,CW-4,46,23):g.rect(cx+2,headY,CW-4,46);g.fill()}else g.fillRect(cx,headY,CW,46)}
-    g.textAlign='center';text(phone&&!day?`${d}${wd}`:`${d}（${wd}）`,cx+CW/2,headY+33,phone&&d===25?'#062e6f':'#fff',phone&&!day?22:26);g.textAlign='left';
-    if(phone){g.fillStyle='#121317';for(let h=0;h<24;h++){g.beginPath();g.roundRect?g.roundRect(cx+2,TOP+h*HH+2,CW-4,HH-4,8):g.rect(cx+2,TOP+h*HH+2,CW-4,HH-4);g.fill()}}
-    list.filter(e=>e[1]===null).slice(0,3).forEach((e,n)=>{
-      const y=headY+52+n*24;paint(e[8],cx+2,y,CW-4,22);
-      g.save();g.beginPath();g.rect(cx+2,y,CW-4,22);g.clip();text(e[4],cx+6,y+17,ink(e[8]),15);g.restore();
-    });
-    for(const o of layout(list.filter(e=>e[1]!==null).map(e=>({e})))){
-      const e=o.e,w=(CW-4)/o.n,ex=cx+2+o.i*w,y=TOP+e[1]*HH,h=(e[2]-e[1])*HH-2;
-      paint(e[8],ex,y,w-2,h);
-      g.save();g.beginPath();g.rect(ex,y,w-2,h);g.clip();
-      if(day){ // 日表示は時間と場所も書く
-        const px=Math.min(20,Math.floor(h*.42));
-        wrap(e[4],ex,y,w-2,h,ink(e[8]),px);
-        if(h>px*2.4){g.save();g.globalAlpha=.85;wrap(`${hm(e[1])}〜${hm(e[2])} ${e[5]}`,ex,y+px+4,w-2,h-px-4,ink(e[8]),Math.round(px*.8));g.restore()}
-      }else wrap(e[4],ex,y,w-2,h,ink(e[8]),phone?13:15);
-      g.restore();
+  const g=cv.getContext('2d');g.scale(scale,scale);g.textBaseline='middle';
+  const bodyCS=getComputedStyle(document.body), back=bodyCS.backgroundColor;
+  g.fillStyle=back;g.fillRect(0,0,W,H);
+  const box=(x,y,w,h,r,f)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,Math.min(r,w/2,h/2)):g.rect(x,y,w,h);g.fill()};
+  const fontOf=(cs,size=cs.fontSize)=>g.font=`${cs.fontWeight} ${size} ${cs.fontFamily}`;
+  const clear=c=>c==='transparent'||/, 0\)$/.test(c);
+  const paintText=(node,cs)=>{ // 折り返し位置は画面の実際の行に合わせる
+    const t=node.textContent;if(!t.trim())return;
+    const range=document.createRange(),lines=[];let i=0;
+    for(const ch of t){
+      range.setStart(node,i);range.setEnd(node,i+=ch.length);
+      const r=range.getClientRects()[0];if(!r||!r.width)continue;
+      const l=lines[lines.length-1];
+      if(l&&Math.abs(l.y-r.top)<r.height/2)l.t+=ch;else lines.push({t:ch,x:r.left,y:r.top,h:r.height});
     }
-    if(!phone){g.fillStyle='#37393b';g.fillRect(cx,TOP,1,24*HH)}
-  });
-  for(let h=0;h<24;h++)text(h+':00',phone?4:6,TOP+h*HH+14,'#888',phone?13:15);
-  const by=H-(phone?30:22);
-  text('※ネタサイト・予定は全部架空',20,by,'#999',phone?17:20);
-  g.textAlign='right';text(location.protocol==='https:'?location.host:'',W-16,by,'#a8c7fa',phone?18:22);
+    fontOf(cs);g.fillStyle=cs.color;
+    for(const l of lines)g.fillText(l.t,l.x,l.y+l.h/2+BAR);
+  };
+  const walk=el=>{
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||el.matches('#pop,#modal,#toast,script,style'))return;
+    const b=el.getBoundingClientRect(),x=b.left,y=b.top+BAR,w=b.width;
+    // 画面の下端まで伸びる領域は、スマホの画面の高さまで広げる
+    const h=el.matches('body,main,#board')?H-y:b.height;
+    g.save();g.globalAlpha*=+cs.opacity;
+    const seen=cs.visibility!=='hidden'&&w>0&&h>0;
+    if(seen){
+      const r=parseFloat(cs.borderTopLeftRadius)||0, rad=cs.borderTopLeftRadius.includes('%')?w/2:r;
+      let f=clear(cs.backgroundColor)?null:cs.backgroundColor;
+      if(el.matches('.c-SSR,.c-UR,i.c-SSR,i.c-UR')){
+        f=g.createLinearGradient(x,y,x+w,y+h);
+        (el.matches('.c-SSR')?['#ffe27a','#f0a500']:['#e53935','#fb8c00','#d81b60','#5e35b1']).forEach((c,i,a)=>f.addColorStop(i/(a.length-1),c));
+      }
+      if(f)box(x,y,w,h,rad,f);
+      for(const [side,bx,by,bw,bh] of [['Top',x,y,w,1],['Bottom',x,y+h-1,w,1],['Left',x,y,1,h]]){
+        if(rad<1&&parseFloat(cs['border'+side+'Width'])&&cs['border'+side+'Style']!=='none'){g.fillStyle=cs['border'+side+'Color'];g.fillRect(bx,by,bw,bh)}
+      }
+      if(rad>=1&&el.matches('button,select,a,.tag')&&parseFloat(cs.borderTopWidth)){g.strokeStyle=cs.borderTopColor;g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x+.5,y+.5,w-1,h-1,Math.min(rad,w/2,h/2)):g.rect(x,y,w,h);g.stroke()}
+      if(el.matches('.col')&&cs.backgroundImage!=='none'){g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');for(let k=55;k<h;k+=56)g.fillRect(x,y+k,w,1)}
+      if(el.matches('.now')){g.fillStyle=cs.borderTopColor;g.fillRect(x,y,w,2);box(x-6,y-5,12,12,6,cs.borderTopColor)}
+    }
+    if(cs.overflowX!=='visible'&&el!==document.body){g.beginPath();g.rect(x,y,w,h);g.clip()}
+    if(el.matches('input[type=checkbox]')){
+      box(x,y,w,h,3,el.checked?'#1a73e8':'#888');
+      if(el.checked){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x+3,y+h/2);g.lineTo(x+w*.42,y+h-4);g.lineTo(x+w-3,y+4);g.stroke()}
+    }else if(el.matches('select')){
+      if(seen){fontOf(cs);g.fillStyle=cs.color;g.textAlign='center';g.fillText(el.options[el.selectedIndex].text+' ▾',x+w/2,y+h/2);g.textAlign='left'}
+    }else{
+      // 固定見出しは最後に描いて、予定の上に重ねる
+      const kids=[...el.childNodes].sort((a,b)=>(a.classList?.contains('head')?1:0)-(b.classList?.contains('head')?1:0));
+      for(const n of kids){
+        if(n.nodeType===1)walk(n);
+        else if(n.nodeType===3&&seen&&parseFloat(cs.fontSize))paintText(n,cs);
+      }
+      for(const pseudo of ['::before','::after']){ // 「25」アイコンなどの飾り文字
+        const p=getComputedStyle(el,pseudo),t=p.content;
+        if(!seen||!/^".+"$/.test(t))continue;
+        const s=t.slice(1,-1);fontOf(p);g.fillStyle=p.color;
+        if(el.id==='today'){g.textAlign='center';g.fillText(s,x+w/2,y+h/2);g.textAlign='left'}
+        else g.fillText(s,x+w-g.measureText(s).width,y+h/2);
+      }
+    }
+    g.restore();
+  };
+  walk(document.body);
+  if(phone){ // ステータスバー
+    const c=bodyCS.color,now=new Date();
+    g.fillStyle=getComputedStyle(document.querySelector('header')).backgroundColor;g.fillRect(0,0,W,BAR);
+    g.fillStyle=c;g.font=`600 14px ${bodyCS.fontFamily}`;g.fillText(`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`,18,BAR/2+2);
+    for(let i=0;i<4;i++)g.fillRect(W-78+i*5,21-i*3,3,4+i*3);
+    g.strokeStyle=c;g.lineWidth=1;g.strokeRect(W-46,11,22,11);g.fillRect(W-24,14,2,5);g.fillRect(W-44,13,13,7);
+  }
   return cv;
 }
 let shot;
