@@ -49,7 +49,7 @@ header h1{font-size:20px;font-weight:400;margin-right:20px}
   <div class="sp"></div>
   <span class="tag">ネタサイト・予定は全部架空</span>
   <button class="ib srch" data-dummy aria-label="検索"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 15l5 5"/></svg></button><button class="ib pc" data-dummy aria-label="ヘルプ"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button><button class="ib pc" id="gear" aria-label="設定"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.3 3h3.4l.5 2.4 1.8 1 2.3-.8 1.7 3-1.8 1.6v2l1.8 1.6-1.7 3-2.3-.8-1.8 1-.5 2.4h-3.4l-.5-2.4-1.8-1-2.3.8-1.7-3 1.8-1.6v-2L4 8.6l1.7-3 2.3.8 1.8-1z"/></svg></button>
-  <select class="pill" id="view" aria-label="表示の切り替え"><option value="week">週</option><option value="4">4日</option><option value="day">日</option></select>
+  <button class="pill" id="view" aria-haspopup="menu">週 ▾</button>
   <div class="seg pc"><button class="on" data-dummy aria-label="カレンダー"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg></button><button data-dummy aria-label="ToDo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-4-6M8 11l4 4 8-9"/></svg></button></div><button class="ib mtask" data-dummy aria-label="ToDo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-4-6M8 11l4 4 8-9"/></svg></button><button class="ib pc" data-dummy aria-label="アプリ"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h.01M5 12h.01M5 19h.01M12 5h.01M12 12h.01M12 19h.01M19 5h.01M19 12h.01M19 19h.01"/></svg></button>
   <button id="avatar" aria-label="共有"><span></span></button>
   <a class="share" id="share" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet">𝕏 で共有</a>
@@ -184,20 +184,91 @@ body.camo .c-N,body.camo .c-R,body.camo .c-SR,body.camo .c-SSR,body.camo .c-UR{c
 body.camo .c-N{background:#4b99d2}body.camo .c-R{background:#489160}body.camo .c-SR{background:#d85675}body.camo .c-SSR{background:#c99a3f}body.camo .c-UR{background:#7b8fd9}
 @media(max-width:700px){body.camo #month::after{content:"▾"}}
 </style>
+<style>
+[hidden]{display:none!important}
+#view.pill{white-space:nowrap}
+.menu{position:fixed;top:58px;right:16px;z-index:25;min-width:220px;padding:6px 0;border-radius:6px;background:var(--pop);box-shadow:0 4px 18px #0007}
+.menu button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:10px 16px}
+.menu button:hover{background:#8882}
+.menu button.on{background:var(--accentbg)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .sw{padding:10px 16px}
+.menu kbd{font:12px/1.6 inherit;opacity:.6}
+#viewMenu{right:120px}
+.mhead{display:flex;justify-content:space-between;align-items:center}
+.mhead button{width:24px;font-size:18px}
+.mini span[data-day]{cursor:pointer}
+.fold{display:flex;justify-content:space-between;cursor:pointer}.fold b{font-weight:400}
+.other{margin-top:16px}
+#others label i{width:12px;height:12px;border-radius:3px}
+#mini-create{display:none;position:fixed;left:16px;top:62px;width:42px;height:42px;border-radius:12px;background:var(--pop);box-shadow:0 1px 5px #0006;font-size:24px;z-index:10}
+@media(min-width:901px){body.noaside .board{margin-left:72px}body.noaside #mini-create{display:block}}
+#pop{padding:0;overflow:auto;max-height:90vh;width:min(440px,94vw);border-radius:28px}
+#pop .banner{position:relative;height:130px;display:flex;align-items:center;padding-left:28px}
+#pop .banner em{font-style:normal;font-size:72px}
+#pop .acts{position:absolute;top:14px;right:14px;display:flex;gap:6px}
+#pop .acts .ib{float:none;width:34px;height:34px;background:#3c4043cc;color:#fff}
+#pop .acts svg{width:18px;height:18px}
+#pop h3,#pop>.s,#pop .r,#pop .invite{margin-left:24px;margin-right:24px}
+#pop h3{margin-top:18px}
+#pop .invite{display:block;margin-top:12px;margin-bottom:8px}
+#pop .r{display:flex;gap:16px;padding:7px 0}
+#pop .r:last-child{margin-bottom:12px}
+#alt{min-height:100%;display:flex;flex-direction:column}
+.month{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(108px,1fr)}
+.cell{border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 3px;text-align:center;min-width:0;cursor:pointer}
+.cell small{display:block;font-size:11px;color:var(--sub)}
+.cell>b{display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:99px;font-size:12px;font-weight:600}
+.cell.x>b{background:var(--accent);color:var(--panel)}
+.cell.o>b{opacity:.45}
+.cell .chip,.cell .line{display:block;width:100%;text-align:left;font-size:12px;white-space:nowrap;overflow:hidden;border-radius:5px;padding:1px 6px;margin-top:2px}
+.cell .line i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.more{display:block;text-align:left;font-size:11px;font-weight:600;padding:1px 6px}
+.agenda{display:grid;grid-template-columns:120px minmax(0,1fr);border-bottom:1px solid var(--line);padding:8px 12px}
+.when{display:flex;align-items:center;gap:8px;align-self:start;cursor:pointer}
+.when b{width:40px;height:40px;line-height:40px;border-radius:50%;text-align:center;font-size:20px;font-weight:400}
+.when span{font-size:11px;color:var(--sub)}
+.agenda.x .when b{background:var(--accent);color:var(--panel)}
+.agenda button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 0}
+.agenda i{width:12px;height:12px;border-radius:50%;flex:none}
+.agenda .t{width:170px;flex:none}
+.agenda small{display:block;color:var(--sub);font-size:11px}
+.year-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 36px;padding:20px 28px}
+.year-grid h3{font-size:14px;font-weight:600;margin-bottom:4px}
+@media(max-width:900px){#mini-create{display:none}aside .mhead,.fold,#others{display:none}#filters[hidden]{display:flex!important}}
+@media(max-width:700px){
+aside.open .mhead,aside.open #others{display:none}
+aside.open .fold{display:flex;margin-top:8px}aside.open .fold.other{display:none}
+aside.open #views button{width:100%}
+#viewMenu{display:none}
+.month{grid-auto-rows:minmax(98px,1fr)}
+.cell{border:0;padding:2px 1px;background:var(--cell);margin:1px;border-radius:6px}
+.cell .chip{font-size:9px;padding:1px 2px}
+.cell>b{white-space:nowrap;font-size:11px}
+.agenda{grid-template-columns:62px minmax(0,1fr);border:0;padding:4px 8px}
+.when{flex-direction:column;gap:0}
+.agenda button{gap:8px;border-radius:10px;padding:8px;margin-bottom:4px;background:var(--cell)}
+.agenda .t{width:84px;font-size:12px}
+}
+:root[data-theme=dark]{--mbg:#1e1f23;--cell:#121317;--now:#e3e3e3}
+</style>
 <main>
   <aside>
     <button id="create" data-dummy>＋ 作成 ▾</button>
-    <div id="views"><button data-view="week">週</button><button data-view="3">3日</button><button data-view="day">日</button></div>
-    <div id="miniTitle"></div>
+    <div id="views"><button data-view="schedule">スケジュール</button><button data-view="day">日</button><button data-view="3" class="multi">3日</button><button data-view="week">週</button><button data-view="month">月</button></div>
+    <div class="mhead"><div id="miniTitle"></div><span><button data-mini="-1" aria-label="前の月">‹</button><button data-mini="1" aria-label="次の月">›</button></span></div>
     <div class="mini" id="mini"></div>
     <div class="search" data-dummy>ユーザーを検索</div>
     <div class="sec" data-dummy>予約ページ<span>＋</span></div>
-    <h2 id="ftitle">レア度</h2>
+    <h2 class="fold" data-fold="filters"><span id="ftitle">レア度</span><b>⌃</b></h2>
     <div id="filters"></div>
+    <h2 class="fold other" data-fold="others"><span>他のカレンダー</span><b>⌃</b></h2>
+    <div id="others"><label><input type="checkbox" checked id="holiday"><i style="background:#489160"></i>日本の祝日</label></div>
     <p id="count"></p>
     <label class="sw mset"><input type="checkbox" class="camoToggle">カモフラージュモード</label>
   </aside>
   <div class="board" id="board">
+    <div id="alt" hidden></div>
     <div class="inner">
       <div class="head">
         <div class="row" id="days"></div>
@@ -209,7 +280,9 @@ body.camo .c-N{background:#4b99d2}body.camo .c-R{background:#489160}body.camo .c
   <nav id="rail"><i style="background:#fbbc04"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11"/></svg></i><i style="background:#4285f4"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-4-6M8 11l4 4 8-9"/></svg></i><i style="background:transparent"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-8 15-8 16 0"/></svg></i><i style="background:#34a853"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12M12 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4"/></svg></i><b>＋</b></nav>
 </main>
 <div id="scrim" hidden></div>
-<div id="settings" hidden><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label></div>
+<div id="settings" class="menu" hidden><button data-dummy>設定</button><button data-dummy>ゴミ箱</button><hr><button id="theme">デザイン（明るい／暗い）</button><button id="print">印刷</button><hr><button data-dummy>アドオンを取得</button><hr><label class="sw"><input type="checkbox" class="camoToggle">カモフラージュモード</label></div>
+<div id="viewMenu" class="menu" hidden><button data-view="day">日<kbd>D</kbd></button><button data-view="week">週<kbd>W</kbd></button><button data-view="month">月<kbd>M</kbd></button><button data-view="year">年<kbd>Y</kbd></button><button data-view="schedule">スケジュール<kbd>A</kbd></button><button data-view="4" class="multi">4日<kbd>X</kbd></button></div>
+<button id="mini-create" data-dummy aria-label="作成">＋</button>
 <button id="fab" data-dummy aria-label="作成">＋</button>
 <style>
 #pop{position:fixed;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--pop);border-radius:16px;box-shadow:0 8px 32px #0007;padding:12px 18px 18px;max-height:80vh;overflow:auto}
@@ -470,7 +543,7 @@ function make(rare){
   }
 }
 const EVENTS=[];
-for(let d=start;d<start+10;d++){ // 3日・4日表示で週の外に出る分も作る
+for(let d=1;d<=31;d++){ // 月表示やスケジュール用に12月の全部を作る
   const o=d-25;
   // 定番の予定はたまにだけ出す
   const day=E.filter(e=>e[0]===o&&((e[1]===null&&(e[4]==='クリスマス'||e[4]==='クリスマスイブ'))||Math.random()<.12))
@@ -505,17 +578,20 @@ function layout(list){ // 重なる予定は横に並べる
   flush();return list;
 }
 let view='week', sel=25, ready=false;
-const shownDays=()=>view==='day'?[sel]:Array.from({length:+view||7},(_,i)=>(+view?sel:start)+i); // view は 'week' 'day' '3' '4'
-const step=dir=>{const d=Math.min(start+6,Math.max(start,sel+dir*(+view||1)));if(d!==sel)setView(view,d);return d!==sel};
+const range=(a,n)=>Array.from({length:n},(_,i)=>a+i);
+const isAlt=()=>['month','year','schedule'].includes(view);
+const shownDays=()=>view==='day'?[sel]:view==='month'||view==='year'?range(1,31):view==='schedule'?range(25,7):range(+view?sel:start,+view||7); // view は 'week' 'day' '3' '4' 'month' 'year' 'schedule'
+const step=dir=>{if(isAlt())return false;const d=view==='day'?Math.min(31,Math.max(1,sel+dir)):Math.min(start+6,Math.max(start,sel+dir*(+view||1)));if(d!==sel)setView(view,d);return d!==sel};
+const hidden=e=>off[e[8]]||(off.holiday&&e[1]===null&&/^クリスマス(イブ)?$/.test(e[4]));
 const shownEvents=()=>EVENTS.filter(e=>shownDays().includes(25+e[0]));
-function setView(v,d=sel){view=v;sel=d;$('view').value=v;$('pop').hidden=true;render();scrollToTime()}
+function setView(v,d=sel){view=v;sel=d;$('pop').hidden=true;render();scrollToTime()}
 function render(){
   let days='<div></div>',all=`<div class="lab">${phoneMQ.matches?'終日':'JST'}</div>`,grid='<div class="hours">',total=0;
   for(let h=0;h<24;h++)grid+=`<div class="lab">${h?`<span class="tl">${(h<12?'午前'+h:'午後'+(h===12?12:h-12))}時</span><span class="ts">${h}:00</span>`:''}</div>`;
   grid+='</div>';
   for(const d of shownDays()){
     const x=d===25;
-    const list=EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!off[o.e[8]]);
+    const list=EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e));
     total+=list.length;
     days+=`<div class="dh${x?' x':''}" data-day="${d}">${WD[new Date(Y,11,d).getDay()]}<b>${d}</b></div>`;
     all+='<div class="ad">'+list.filter(o=>o.e[1]===null).map(o=>`<button class="c-${o.e[8]}" data-id="${o.id}">${esc(o.e[4])}</button>`).join('')+'</div>';
@@ -526,22 +602,63 @@ function render(){
     if(now.getMonth()===11&&now.getDate()===d)grid+=`<div class="now" style="top:${(now.getHours()+now.getMinutes()/60)*56}px"></div>`;
     grid+='</div>';
   }
+  $('alt').hidden=!isAlt();document.querySelector('.inner').hidden=isAlt();
+  if(isAlt())total=renderAlt();
+  $('view').textContent=`${{week:'週',day:'日',month:'月',year:'年',schedule:'スケジュール'}[view]||view+'日'} ▾`;
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
-  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:'今週'}の予定：${total}件（休む予定：0件）`;
+  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:view==='month'?'今月':view==='year'?'今年':view==='schedule'?'今後':'今週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
   document.querySelector('.inner').style.setProperty('--n',shownDays().length);
-  $('month').innerHTML=`<span class="year">${Y}年 </span>12月<span class="day">${view==='day'?sel+'日':''}</span>`;
+  $('month').innerHTML=`<span class="year">${Y}年 </span>${view==='year'?'':'12月'}<span class="day">${view==='day'?sel+'日':''}</span>`;
   updateShare();
   countRarity();
+}
+const byDay=d=>EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e)).sort((a,b)=>(a.e[1]??-1)-(b.e[1]??-1));
+const clock=(s,t)=>s===null?'終日':phoneMQ.matches?`${hm(s)}〜${hm(t)}`:`${ampm(s)}〜${ampm(t)}`;
+function monthCells(m,cell){ // その月の表（前後の月の日も含む）
+  const first=new Date(Y,m,1).getDay(),len=new Date(Y,m+1,0).getDate();
+  return range(0,Math.ceil((first+len)/7)*7).map(i=>cell(new Date(Y,m,1-first+i),i)).join('');
+}
+function renderAlt(){
+  let html='',total=0;
+  if(view==='month'){
+    const max=innerHeight<760?2:3;
+    html='<div class="month">'+monthCells(11,(date,i)=>{
+      const d=date.getDate(),dec=date.getMonth()===11,list=dec?byDay(d):[];
+      total+=list.length;
+      const items=list.slice(0,max).map(o=>{const [,st,,,title]=o.e,c=o.e[8];
+        return st===null||phoneMQ.matches?`<button class="chip c-${c}" data-id="${o.id}">${esc(title)}</button>`:`<button class="line" data-id="${o.id}"><i class="c-${c}"></i>${ampm(st)} ${esc(title)}</button>`}).join('');
+      return `<div class="cell${dec?'':' o'}${dec&&d===25?' x':''}"${dec?` data-day="${d}"`:''}>${i<7?`<small>${WD[i]}</small>`:''}<b>${d===1?`${date.getMonth()+1}月 1日`:d}</b>${items}${list.length>max?`<span class="more">他 ${list.length-max} 件</span>`:''}</div>`;
+    })+'</div>';
+  }else if(view==='schedule'){
+    for(const d of shownDays()){
+      const list=byDay(d);if(!list.length)continue;
+      total+=list.length;
+      html+=`<div class="agenda${d===25?' x':''}"><div class="when" data-day="${d}"><b>${d}</b><span>12月, ${WD[new Date(Y,11,d).getDay()]}</span></div><div>`+list.map(o=>{const [,st,t,,title,place]=o.e;
+        return `<button data-id="${o.id}"><i class="c-${o.e[8]}"></i><span class="t">${clock(st,t)}</span><span class="n">${esc(title)}${place?`<small>${esc(place)}</small>`:''}</span></button>`}).join('')+'</div></div>';
+    }
+  }else{
+    total=shownEvents().filter(e=>!hidden(e)).length;
+    html='<div class="year-grid">'+range(0,12).map(m=>`<section><h3>${m+1}月</h3><div class="mini">${[...WD].map(w=>`<span>${w}</span>`).join('')}${monthCells(m,date=>{
+      const d=date.getDate(),own=date.getMonth()===m;
+      return `<span class="${!own?'o':m===11&&d===25?'x':''}"${own?(m===11?` data-day="${d}"`:' data-dummy'):''}>${d}</span>`})}</div></section>`).join('')+'</div>';
+  }
+  $('alt').innerHTML=html;
+  return total;
 }
 let toastTimer;
 function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
 function open(id,el){
   const [o,s,t,c,title,place,memo,who,rare]=EVENTS[id],d=25+o,p=$('pop');
   const color=(camo?CAMO:RARE)[rare][1];
-  p.innerHTML=`<button class="close" aria-label="閉じる">×</button><h3><i style="background:${color}"></i>${esc(title)}</h3>
-  <div class="s">12月${d}日（${WD[new Date(Y,11,d).getDay()]}）${s===null?'終日':`⋅ ${hm(s)}〜${hm(t)}`}</div>
-  ${place?`<p>📍 ${esc(place)}</p>`:''}${who?`<p>👥 ${esc(who)}</p>`:''}${memo?`<p>📝 ${esc(memo)}</p>`:''}<p class="s">${camo?`📅 ${CAMO[rare][0]}`:`✨ ${RARE[rare][0]}　📅 ${CATS[c][0]}`}</p>`;
+  const ib=(label,svg)=>`<button class="ib" data-dummy aria-label="${label}">${svg}</button>`;
+  const art={work:'💼',serious:'📝',neta:'🎈',xmas:'🎄',love:'🥂'}[c];
+  const row=(icon,text)=>`<div class="r">${icon}<span>${text}</span></div>`;
+  p.innerHTML=`<div class="banner" style="background:linear-gradient(135deg,${color}55,#cfe9f3)"><em>${art}</em><div class="acts">${ib('編集',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>`)}${ib('削除',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>`)}${ib('メールを送信',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>`)}${ib('その他',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg>`)}<button class="ib close" aria-label="閉じる">${`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`}</button></div></div>
+  <h3><i style="background:${color}"></i>${esc(title)}</h3>
+  <div class="s">12月 ${d}日（${WD[new Date(Y,11,d).getDay()]}曜日）・ ${s===null?'終日':`${ampm(s)}〜${ampm(t)}`}</div>
+  <button class="pill invite" data-invite>🔗 リンクで招待</button>
+  ${place?row('📍',esc(place)):''}${who?row('👥',esc(who)):''}${memo?row('≡',esc(memo)):''}${row('🔔','30 分前')}${row('📅',camo?CAMO[rare][0]:`${RARE[rare][0]} ・ ${CATS[c][0]}`)}`;
   p.hidden=false;
   const r=el.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
   let x=r.right+8; if(x+w>innerWidth-8)x=r.left-w-8; if(x<8)x=(innerWidth-w)/2;
@@ -553,37 +670,55 @@ document.addEventListener('click',ev=>{
   if(!ev.target.closest('#pop')||ev.target.closest('.close'))$('pop').hidden=true;
   const nav=ev.target.closest('[data-nav]'),head=ev.target.closest('[data-day]');
   if(nav){
-    if(view==='week'||!step(nav.dataset.nav==='next'?1:-1))toast(camo?'この週のみ表示できます。':'他の週を見ている暇はありません。今週をこなしてください。');
+    if(view==='week'||isAlt()||!step(nav.dataset.nav==='next'?1:-1))toast(camo?'この週のみ表示できます。':'他の週を見ている暇はありません。今週をこなしてください。');
   }
   if(head)setView('day',+head.dataset.day);
   if(ev.target.closest('#today')){
     const t=now.getMonth()===11&&now.getDate()>=start&&now.getDate()<start+7?now.getDate():25;
-    if(view!=='week')setView(view,t);else scrollToTime();
+    if(view!=='week'&&!isAlt())setView(view,t);else scrollToTime();
   }
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
 $('board').addEventListener('scroll',()=>$('pop').hidden=true);
 function scrollToTime(){
-  const b=$('board'),col=document.querySelector(`.dh[data-day="${view==='week'?25:sel}"]`);
+  const b=$('board');
+  if(isAlt()){b.scrollTop=view==='year'?b.scrollHeight:0;b.scrollLeft=0;return}
+  const col=document.querySelector(`.dh[data-day="${view==='week'?25:sel}"]`);
   b.scrollTop=7*56-8;
   b.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-b.clientWidth/2);
 }
-$('miniTitle').textContent=`${Y}年 12月`;
-$('view').addEventListener('change',e=>setView(e.target.value));
+$('view').addEventListener('click',()=>$('viewMenu').hidden=!$('viewMenu').hidden);
+$('holiday').addEventListener('change',e=>{off.holiday=!e.target.checked;render()});
+$('theme').addEventListener('click',()=>{const h=document.documentElement,dark=h.dataset.theme?h.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'});
+$('print').addEventListener('click',()=>print());
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('#view'))$('viewMenu').hidden=true;
+  const m=e.target.closest('[data-mini]'),f=e.target.closest('[data-fold]');
+  if(m){miniMonth+=+m.dataset.mini;drawMini()}
+  if(f){const el=$(f.dataset.fold);el.hidden=!el.hidden;f.querySelector('b').textContent=el.hidden?'⌄':'⌃'}
+  if(e.target.closest('[data-invite]')){try{await navigator.clipboard.writeText(here);toast('リンクをコピーしました')}catch{toast(here)}}
+});
+addEventListener('keydown',e=>{ // 本家と同じキー操作
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;
+  const v={d:'day',w:'week',m:'month',y:'year',a:'schedule',x:phoneMQ.matches?'3':'4'}[e.key.toLowerCase()];
+  if(v)setView(v);else if(e.key.toLowerCase()==='t')$('today').click();
+});
 $('menu').addEventListener('click',()=>matchMedia('(max-width:700px)').matches?drawer(true):document.body.classList.toggle('noaside'));
 let tx,ty;
 $('board').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $('board').addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dir=dx<0?1:-1;
-  if(view!=='week'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
+  if(view!=='week'&&!isAlt()&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
 },{passive:true});
-let mini=[...WD].map(w=>`<span>${w}</span>`).join('');
-const first=new Date(Y,11,1).getDay();
-for(let i=0;i<42;i++){
-  const d=new Date(Y,11,1-first+i),dec=d.getMonth()===11,n=d.getDate();
-  mini+=`<span class="${!dec?'o':n===25?'x':n>=start&&n<start+7?'wk':''}">${n}</span>`;
+let miniMonth=11;
+function drawMini(){
+  const date=new Date(Y,miniMonth,1);
+  $('miniTitle').textContent=`${date.getFullYear()}年 ${date.getMonth()+1}月`;
+  $('mini').innerHTML=[...WD].map(w=>`<span>${w}</span>`).join('')+range(0,42).map(i=>{
+    const d=new Date(Y,miniMonth,1-date.getDay()+i),dec=d.getMonth()===11&&d.getFullYear()===Y,n=d.getDate();
+    return `<span class="${d.getMonth()!==date.getMonth()?'o':''} ${dec&&n===25?'x':dec&&n>=start&&n<start+7?'wk':''}"${dec?` data-day="${n}"`:''}>${n}</span>`}).join('');
 }
-$('mini').innerHTML=mini;
+drawMini();
 $('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i><span data-name="${k}"></span></label>`).join('');
 function countRarity(){if(typeof setCamo==='function'&&ready)setCamo(camo);for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===view)}
 $('filters').addEventListener('change',e=>{off[e.target.dataset.cat]=!e.target.checked;render()});
@@ -623,10 +758,9 @@ document.addEventListener('click',e=>{
 // 複数日表示はパソコンなら4日、スマホなら3日
 const phoneMQ=matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
 function fitViews(){
-  const n=phoneMQ.matches?'3':'4',o=$('view').querySelector('option[value="3"],option[value="4"]');
-  o.value=n;o.textContent=n+'日';
+  const n=phoneMQ.matches?'3':'4';
+  for(const b of document.querySelectorAll('.multi')){b.dataset.view=n;b.firstChild.textContent=n+'日'}
   if(+view)view=n;
-  $('view').value=view;
 }
 phoneMQ.addEventListener('change',()=>{fitViews();render();scrollToTime()});
 fitViews();
@@ -678,7 +812,7 @@ function drawImage(){ // 今見えている画面を、そのまま撮ったよ�
   };
   const walk=el=>{
     const cs=getComputedStyle(el);
-    if(cs.display==='none'||el.matches('#pop,#modal,#toast,#settings,#scrim,script,style'))return;
+    if(cs.display==='none'||el.matches('#pop,#modal,#toast,#settings,#viewMenu,#scrim,script,style,[hidden]'))return;
     const b=el.getBoundingClientRect(),x=b.left,y=el.id==='fab'?H-(innerHeight-b.top):b.top+BAR,w=b.width;
     if(el.tagName==='svg'){ // アイコン
       if(!w)return;g.save();g.translate(x,y);g.scale(w/24,b.height/24);g.strokeStyle=cs.color;g.lineWidth=2;g.lineCap=g.lineJoin='round';
