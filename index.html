@@ -23,7 +23,6 @@ body{background:var(--bg);color:var(--text);font:14px/1.4 "Google Sans",Roboto,"
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 select.pill{font:inherit;color:inherit;background:var(--bg);cursor:pointer}
 .inner.day{min-width:0}.inner.day .row{grid-template-columns:60px minmax(0,1fr)}.dh{cursor:pointer}
-@media(max-width:420px){#today{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -41,6 +40,7 @@ header h1{font-size:20px;font-weight:400;margin-right:20px}
 @media(max-width:700px){.share{padding:5px 10px;font-size:12px}.tag{display:none}#month::after{content:" ※ネタ";font-size:11px}header{gap:6px;padding:8px}header h1,.logo{display:none}.pill{padding:5px 8px}#month{font-size:15px}.arrow{width:24px}.year{display:none}}
 </style>
 <header>
+  <button class="m" id="menu" aria-label="レア度の絞り込み">☰</button>
   <div class="logo">25</div><h1>カレンダー</h1>
   <button class="pill" id="today">今日</button>
   <button class="arrow" data-nav="prev" aria-label="前の週">‹</button>
@@ -88,6 +88,43 @@ aside input{width:16px;height:16px}
 .c-UR{background:linear-gradient(120deg,#e53935,#fb8c00,#d81b60,#5e35b1,#e53935);background-size:300% 100%;color:#fff;text-shadow:0 1px 2px #0008;animation:ur 3s linear infinite}
 @keyframes ur{to{background-position:300% 0}}
 aside i{width:12px;height:12px;border-radius:3px;flex:none}
+</style>
+<style>
+.m,.col s,.ts{display:none}
+@media(max-width:700px){
+:root{--mbg:#eef1f6;--cell:#fff;--now:#1f1f1f}
+body,.board,.head,header{background:var(--mbg)}
+button.m{display:block;font-size:22px;width:32px}
+header{padding:10px 10px;gap:8px}
+#month{font-size:22px}#month .year,#month .day,.arrow{display:none}
+header .sp{order:0}
+#view{order:0;padding:3px 4px;border:0;background:var(--mbg);font-size:14px}
+#today{order:1;font-size:0;padding:0;width:28px;height:28px;border:2px solid var(--text);border-radius:7px;flex:none}
+#today::after{content:"25";font-size:12px;font-weight:700}
+.share{order:2}
+aside{display:none}aside.open{display:block}
+.board{margin:0;border-radius:0}
+.inner,.inner.day{min-width:0}
+.row,.inner.day .row{grid-template-columns:44px repeat(var(--n,7),minmax(0,1fr))}
+.head{border:0}
+.dh{padding:2px 0;font-size:13px;font-weight:700}.dh b{font-size:19px;width:36px;height:36px;line-height:36px;font-weight:500}
+.dh.x{color:var(--accent)}.dh.x b{background:#a8c7fa;color:#062e6f}
+.ad{border:0;padding:1px}.ad button{font-size:11px;padding:4px 3px;border-radius:7px;text-overflow:clip}
+.lab{font-size:12px;padding-right:6px;text-align:center}
+#allday .lab{visibility:hidden}
+.inner.day .head{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start}
+.inner.day #days,.inner.day #allday{display:block}
+.inner.day #days>div:first-child,.inner.day #allday .lab{display:none}
+.inner.day .ad{padding:2px 6px 4px}.inner.day .ad button{font-size:15px;padding:6px 12px}
+.tl{display:none}.ts{display:inline}
+.col{border:0;background:none}
+.col s{display:block;position:absolute;left:2px;right:2px;height:52px;border-radius:8px;background:var(--cell)}
+.ev{border-color:var(--mbg);border-radius:7px;padding:2px 3px;font-size:10px;z-index:1}
+.ev span{display:none}
+.inner.day .ev{font-size:13px;padding:3px 8px}.inner.day .ev span{display:block}
+.now{border-color:var(--now)}.now::before{background:var(--now)}
+}
+@media(max-width:700px) and (prefers-color-scheme:dark){:root:not([data-theme=light]){--mbg:#1e1f23;--cell:#121317;--now:#e3e3e3}}
 </style>
 <main>
   <aside>
@@ -353,7 +390,7 @@ const shownEvents=()=>EVENTS.filter(e=>shownDays().includes(25+e[0]));
 function setView(v,d=sel){view=v;sel=d;$('view').value=v;$('pop').hidden=true;render();scrollToTime()}
 function render(){
   let days='<div></div>',all='<div class="lab">終日</div>',grid='<div class="hours">',total=0;
-  for(let h=0;h<24;h++)grid+=`<div class="lab">${h?(h<12?'午前'+h:'午後'+(h===12?12:h-12))+'時':''}</div>`;
+  for(let h=0;h<24;h++)grid+=`<div class="lab">${h?`<span class="tl">${(h<12?'午前'+h:'午後'+(h===12?12:h-12))}時</span><span class="ts">${h}:00</span>`:''}</div>`;
   grid+='</div>';
   for(const d of shownDays()){
     const x=d===25;
@@ -361,7 +398,7 @@ function render(){
     total+=list.length;
     days+=`<div class="dh${x?' x':''}" data-day="${d}">${WD[new Date(Y,11,d).getDay()]}<b>${d}</b></div>`;
     all+='<div class="ad">'+list.filter(o=>o.e[1]===null).map(o=>`<button class="c-${o.e[8]}" data-id="${o.id}">${esc(o.e[4])}</button>`).join('')+'</div>';
-    grid+='<div class="col">'+layout(list.filter(o=>o.e[1]!==null)).map(o=>{
+    grid+='<div class="col">'+Array.from({length:24},(_,h)=>`<s style="top:${h*56+2}px"></s>`).join('')+layout(list.filter(o=>o.e[1]!==null)).map(o=>{
       const [,s,t,,title,place]=o.e,c=o.e[8];
       return `<button class="ev c-${c}" data-id="${o.id}" style="top:${s*56}px;height:${(t-s)*56-1}px;left:${o.i/o.n*96}%;width:${96/o.n}%"><b>${esc(title)}</b><span>${hm(s)}〜${hm(t)}</span><span>${esc(place)}</span></button>`;
     }).join('');
@@ -371,7 +408,8 @@ function render(){
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
   $('count').textContent=`${view==='day'?'この日':'今週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
-  $('month').innerHTML=`<span class="year">${Y}年 </span>12月${view==='day'?sel+'日':''}`;
+  document.querySelector('.inner').style.setProperty('--n',shownDays().length);
+  $('month').innerHTML=`<span class="year">${Y}年 </span>12月<span class="day">${view==='day'?sel+'日':''}</span>`;
   updateShare();
 }
 let toastTimer;
@@ -412,6 +450,13 @@ function scrollToTime(){
 }
 $('miniTitle').textContent=`${Y}年 12月`;
 $('view').addEventListener('change',e=>setView(e.target.value));
+$('menu').addEventListener('click',()=>document.querySelector('aside').classList.toggle('open'));
+let tx,ty;
+$('board').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('board').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,d=sel+(dx<0?1:-1);
+  if(view==='day'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&d>=start&&d<start+7)setView('day',d);
+},{passive:true});
 let mini=[...WD].map(w=>`<span>${w}</span>`).join('');
 const first=new Date(Y,11,1).getDay();
 for(let i=0;i<42;i++){
@@ -474,7 +519,7 @@ function drawImage(){
     if(yy<=y+h+2)g.fillText(line,x+3,yy);
   };
   const ink=k=>k==='SSR'?'#202124':'#fff';
-  g.fillStyle='#131314';g.fillRect(0,0,W,H);
+  g.fillStyle=phone?'#1e1f23':'#131314';g.fillRect(0,0,W,H);
   const top=phone?Math.round(H*.05):0;
   text(day?`${Y}年12月${sel}日の予定`:`${Y}年 12月25日の週の予定`,24,top+60,'#fff',phone?38:42,700);
   text(`全${list0.length}件　SSR ${list0.filter(e=>e[8]==='SSR').length}件・UR ${list0.filter(e=>e[8]==='UR').length}件`,24,top+108,'#ffe27a',30,700);
@@ -483,8 +528,9 @@ function drawImage(){
   const headY=top+170,TOP=headY+52+Math.min(allDay,3)*24+8,HH=(H-TOP-(phone?70:60))/24;
   days.forEach((d,i)=>{
     const cx=L+i*CW,wd=WD[new Date(Y,11,d).getDay()],list=list0.filter(e=>e[0]===d-25);
-    if(d===25){g.fillStyle='#004a77';g.fillRect(cx,headY,CW,46)}
-    g.textAlign='center';text(phone&&!day?`${d}${wd}`:`${d}（${wd}）`,cx+CW/2,headY+33,'#fff',phone&&!day?22:26);g.textAlign='left';
+    if(d===25){g.fillStyle=phone?'#a8c7fa':'#004a77';if(phone){g.beginPath();g.roundRect?g.roundRect(cx+2,headY,CW-4,46,23):g.rect(cx+2,headY,CW-4,46);g.fill()}else g.fillRect(cx,headY,CW,46)}
+    g.textAlign='center';text(phone&&!day?`${d}${wd}`:`${d}（${wd}）`,cx+CW/2,headY+33,phone&&d===25?'#062e6f':'#fff',phone&&!day?22:26);g.textAlign='left';
+    if(phone){g.fillStyle='#121317';for(let h=0;h<24;h++){g.beginPath();g.roundRect?g.roundRect(cx+2,TOP+h*HH+2,CW-4,HH-4,8):g.rect(cx+2,TOP+h*HH+2,CW-4,HH-4);g.fill()}}
     list.filter(e=>e[1]===null).slice(0,3).forEach((e,n)=>{
       const y=headY+52+n*24;paint(e[8],cx+2,y,CW-4,22);
       g.save();g.beginPath();g.rect(cx+2,y,CW-4,22);g.clip();text(e[4],cx+6,y+17,ink(e[8]),15);g.restore();
@@ -500,7 +546,7 @@ function drawImage(){
       }else wrap(e[4],ex,y,w-2,h,ink(e[8]),phone?13:15);
       g.restore();
     }
-    g.fillStyle='#37393b';g.fillRect(cx,TOP,1,24*HH);
+    if(!phone){g.fillStyle='#37393b';g.fillRect(cx,TOP,1,24*HH)}
   });
   for(let h=0;h<24;h++)text(h+':00',phone?4:6,TOP+h*HH+14,'#888',phone?13:15);
   const by=H-(phone?30:22);
