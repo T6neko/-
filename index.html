@@ -245,6 +245,7 @@ aside.open #views button{width:100%}
 .cell{border:0;padding:2px 1px;background:var(--cell);margin:1px;border-radius:6px}
 .cell .chip{font-size:9px;padding:1px 2px}
 .cell>b{white-space:nowrap;font-size:11px}
+#month{white-space:nowrap}#month.far{font-size:15px}#month.far::after{content:"▾"}
 .agenda{grid-template-columns:62px minmax(0,1fr);border:0;padding:4px 8px}
 .when{flex-direction:column;gap:0}
 .agenda button{gap:8px;border-radius:10px;padding:8px;margin-bottom:4px;background:var(--cell)}
@@ -530,7 +531,69 @@ function makeXmas(rare){
     return [pick([1.5,2,3]),c,t,place,pick(r==='SR'?['絶対に遅刻しない。','前日から緊張している。','プレゼントはかばんの底に隠す。']:['プレゼントを忘れない。','予約済み。','おしゃれして行く。','写真をたくさん撮る。','寒いので上着必須。','楽しみで早起き。',''])];
   }
 }
-const used=new Set();
+// 日付は「今年の12月1日を1」とした通し番号（0以下や32以上なら他の月）
+const dateOf=d=>new Date(Y,11,d), idx=date=>Math.round((date-new Date(Y,11,1))/864e5)+1;
+// 行事に合わせた予定。当日: day、前後の日: near（「題名@場所」を | で区切る）
+const TH=(name,cat,before,after,day,near)=>({name,cat,before,after,day:day.split('|'),near:near.split('|')});
+const T={
+ganjitsu:TH('元日','xmas',0,0,'初詣@神社|おみくじを引き直す@神社|お雑煮を食べる@実家|お年玉の額を確認@自室|初日の出を寝過ごす@布団|書き初め@こたつ|親戚へのあいさつ回り@実家|年賀状の返事を書く@机',''),
+shogatsu:TH('正月休み','xmas',3,4,'福袋の列に並ぶ@商店街|箱根駅伝を見守る@こたつ|おせちの残りと向き合う@台所|正月太りの緊急会議@体重計の前|2度目の初詣@神社','年賀状の宛名書き@机|おせちの仕込み@台所|門松を飾る@玄関|今年の抱負を考える@布団|仕事始めに備える@自室|正月気分を片付ける@自宅'),
+nanakusa:TH('七草','serious',1,0,'七草がゆを作る@台所|胃をいたわる会@自宅|七草を全部言えるかテスト@台所','七草セットを買う@スーパー'),
+seijin:TH('成人の日','work',2,1,'式典の会場を横目に通る@市民会館|晴れ着の人を応援する@駅前|大人とは何か会議@こたつ|同窓会の写真を見る@自室','着付けの予約を確認@電話|同窓会の出欠を返す@自室|大人らしい振る舞いの練習@鏡の前'),
+setsubun:TH('節分','neta',3,1,'豆まき本番@自宅|鬼役を押し付けられる@玄関|年の数だけ豆を食べる@台所|恵方巻を黙って食べる@食卓|鬼との和解交渉@玄関先','豆を買いに行く@スーパー|恵方を調べる@自室|鬼のお面を作る@机|落ちた豆の捜索@リビング'),
+valentine:TH('バレンタインデー','love',7,1,'チョコを渡すタイミングを探る@廊下|手作りチョコの最終仕上げ@台所|下駄箱を何度も確認@玄関|チョコゼロでも平常心@自室|友チョコ交換会@教室|自分へのご褒美チョコ@百貨店','チョコの材料を買う@スーパー|手作りチョコの試作@台所|ラッピング用品を選ぶ@雑貨店|渡す言葉の練習@鏡の前|そわそわしない訓練@自室'),
+hina:TH('ひな祭り','love',7,0,'ひなあられを食べる@自宅|ちらし寿司パーティー@実家|おひな様と記念撮影@和室|ひな人形を即日片付ける@和室','ひな人形を出す@押し入れ|桃の花を買う@花屋|ひなあられの味比べ@台所'),
+white:TH('ホワイトデー','love',5,1,'お返しを渡す@駅前|お返し3倍の計算@机|お返しを配って回る@職場|返事を聞く約束@公園','お返し選び@百貨店|クッキーを焼く練習@台所|お返しの予算会議@脳内'),
+april:TH('エイプリルフール','neta',1,0,'ばれないうそを考える@自室|うそをうそと疑う会@通話|「宝くじ当たった」と言ってみる@こたつ|午後のネタばらし@通話','うその下書き@机'),
+hanami:TH('お花見の季節','love',6,6,'お花見の場所取り@公園|花より団子の実践@河川敷|夜桜を見に行く@並木道|会社のお花見@公園','開花予想を毎時確認@自室|レジャーシートを買う@ホームセンター|お花見弁当の試作@台所|散った桜を惜しむ@公園'),
+newterm:TH('新年度スタート','work',3,7,'自己紹介でかまずに話す@会議室|新しい席のあいさつ@職場|歓迎会@居酒屋|定期券を買う@駅','自己紹介の練習@鏡の前|名札を作る@机|歓迎会の店探し@ネット|早起きのリハーサル@布団'),
+gw:TH('ゴールデンウィーク','love',4,2,'渋滞に巻き込まれる@高速道路|日帰り旅行@観光地|バーベキュー@河川敷|一日じゅう寝る@布団|衣替え@クローゼット','旅行の予約戦争@ネット|連休の予定を詰め込む@手帳|連休明けに備える@自室|お土産を配る@職場'),
+kodomo:TH('こどもの日','xmas',3,0,'こいのぼりを見上げる@河川敷|柏もちを食べる@自宅|しょうぶ湯に入る@風呂場|童心に返る訓練@公園','かぶとを折り紙で作る@机|柏もちの予約@和菓子屋'),
+mother:TH('母の日','love',5,0,'カーネーションを渡す@実家|母の代わりに家事@台所|感謝の電話@通話|手紙を読むのを照れる@実家','カーネーションを予約@花屋|贈り物を選ぶ@百貨店|手紙の下書き@机'),
+father:TH('父の日','love',5,0,'父に似顔絵を贈る@実家|肩たたき券を発行@リビング|父と晩ごはん@食卓|感謝の電話@通話','ネクタイを選ぶ@百貨店|お酒の銘柄を調べる@ネット|肩たたきの練習@自室'),
+tsuyu:TH('梅雨入りのころ','serious',0,12,'洗濯物の部屋干し会議@風呂場|傘を探す@玄関|カビとの頂上決戦@風呂場|湿気と和解@自室','除湿剤の交換@押し入れ|てるてる坊主を作る@窓際|長靴を出す@玄関|晴れ間を待つ@ベランダ'),
+tanabata:TH('七夕','love',5,0,'短冊に願いを書く@商店街|天の川を探す@ベランダ|織姫と彦星の再会を見届ける@屋上|そうめんを食べる@台所','笹を調達する@公園|願いごとの厳選会議@自室|てるてる坊主を作る@窓際'),
+matsuri:TH('夏祭り','love',7,7,'花火大会@河川敷|浴衣で待ち合わせ@駅前|かき氷を食べ比べる@屋台|金魚すくい選手権@神社|盆踊り@広場','浴衣を出す@クローゼット|屋台の下調べ@ネット|花火の穴場探し@公園|うちわを確保@雑貨店'),
+obon:TH('お盆','serious',4,2,'お墓参り@お寺|実家でごろ寝@実家|親戚の質問をかわす@実家|すいか割り@庭|送り火@玄関','帰省の切符を取る@駅|手土産を選ぶ@百貨店|宿題の存在を思い出す@自室|帰省ラッシュに耐える@新幹線'),
+summerend:TH('夏休み最終日','work',5,0,'宿題を一気に片付ける@机|絵日記31日分を創作@こたつのない部屋|夏の思い出を捏造しない会@自室|目覚ましを3個セット@寝室','宿題の残量を確認@机|自由研究のテーマ探し@図書館|読書感想文のあとがき読み@図書館'),
+tsukimi:TH('十五夜','neta',3,0,'お月見だんごを積む@ベランダ|月見バーガーを食べる@駅前|うさぎを目視で確認@屋上|月への引っ越し相談@脳内','すすきを探す@河川敷|だんごの粉を買う@スーパー'),
+halloween:TH('ハロウィン','neta',7,1,'仮装パレード@駅前|お菓子を配る@玄関|かぼちゃになりきる@自宅|いたずらかお菓子かの交渉@玄関先|仮装のまま電車に乗る勇気@ホーム','仮装を決める会議@自室|かぼちゃをくり抜く@台所|お菓子の買い占め（自分用）@スーパー|衣装の試着@鏡の前|仮装の片付け@自室'),
+pocky:TH('ポッキーの日','neta',1,0,'ポッキーを分け合う@教室|細長いもの研究会@自室','お菓子売り場を偵察@コンビニ'),
+shichigosan:TH('七五三','serious',3,1,'千歳あめの長さを測る@神社|晴れ着の子を見守る@神社','千歳あめを探す@和菓子屋'),
+fuufu:TH('いい夫婦の日','love',1,0,'夫婦にお祝いを言う@通話|両親に花を贈る@実家','花を選ぶ@花屋'),
+xmas:TH('クリスマス','xmas',7,0,'','クリスマスツリーの飾り付け@リビング|プレゼントを選ぶ@百貨店|ケーキの予約を確認@洋菓子店|サンタへの手紙を清書@机|イルミネーションの下見@並木道|パーティーの買い出し@スーパー'),
+eve:TH('クリスマスイブ','xmas',0,0,'',''),
+nenmatsu:TH('年末','serious',6,0,'年越しそばをすする@食卓|除夜の鐘を数える@こたつ|紅白を見届ける@リビング|カウントダウン待機@こたつ','大掃除@自宅|仕事納め@職場|おせちの買い出し@スーパー|帰省の荷造り@自室|忘年会@居酒屋|今年の写真を整理@スマホ'),
+};
+const nth=(y,m,w,n)=>new Date(y,m,1+(w-new Date(y,m,1).getDay()+7)%7+(n-1)*7);
+const themeCache={};
+function themesOf(y){ // その年の行事 [日付, 内容] と祝日
+  if(themeCache[y])return themeCache[y];
+  const D=(m,d)=>new Date(y,m-1,d), eq=b=>Math.floor(b+.242194*(y-1980))-Math.floor((y-1980)/4);
+  const spring=eq(20.8431), autumn=eq(23.2488);
+  const hol=[[D(1,1),'元日'],[nth(y,0,1,2),'成人の日'],[D(2,11),'建国記念の日'],[D(2,23),'天皇誕生日'],[D(3,spring),'春分の日'],[D(4,29),'昭和の日'],[D(5,3),'憲法記念日'],[D(5,4),'みどりの日'],[D(5,5),'こどもの日'],[nth(y,6,1,3),'海の日'],[D(8,11),'山の日'],[nth(y,8,1,3),'敬老の日'],[D(9,autumn),'秋分の日'],[nth(y,9,1,2),'スポーツの日'],[D(11,3),'文化の日'],[D(11,23),'勤労感謝の日']];
+  const key=x=>x.toDateString(), set=new Set(hol.map(h=>key(h[0])));
+  const plus=(x,n)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()+n);
+  for(const [x] of [...hol])if(x.getDay()===0){let n=plus(x,1);while(set.has(key(n)))n=plus(n,1);hol.push([n,'振替休日']);set.add(key(n))}
+  if(autumn-nth(y,8,1,3).getDate()===2)hol.push([plus(nth(y,8,1,3),1),'国民の休日']);
+  const moon={2025:[10,6],2026:[9,25],2027:[9,15],2028:[10,3],2029:[9,22],2030:[9,12]}[y];
+  const list=[[D(1,1),T.ganjitsu],[D(1,3),T.shogatsu],[D(1,7),T.nanakusa],[nth(y,0,1,2),T.seijin],[D(2,y%4===1?2:3),T.setsubun],[D(2,14),T.valentine],[D(3,3),T.hina],[D(3,14),T.white],[D(4,1),T.april],[D(4,2),T.hanami],[D(4,6),T.newterm],[D(5,3),T.gw],[D(5,5),T.kodomo],[nth(y,4,0,2),T.mother],[D(6,8),T.tsuyu],[nth(y,5,0,3),T.father],[D(7,7),T.tanabata],[D(7,27),T.matsuri],[D(8,14),T.obon],[D(8,31),T.summerend],...(moon?[[D(...moon),T.tsukimi]]:[]),[D(10,31),T.halloween],[D(11,11),T.pocky],[D(11,15),T.shichigosan],[D(11,22),T.fuufu],[D(12,24),T.eve],[D(12,25),T.xmas],[D(12,31),T.nenmatsu]];
+  return themeCache[y]={list,hol};
+}
+const HOLIDAY=new Set(); // 「日本の祝日」で隠せる終日の予定
+function themeFor(date){ // 当日の行事と、近い行事
+  const y=date.getFullYear(), today=[], near=[];
+  for(const [x,t] of [y-1,y,y+1].flatMap(v=>themesOf(v).list)){
+    const gap=Math.round((date-x)/864e5);
+    if(gap===0)today.push(t); else if(gap>=-t.before&&gap<=t.after)near.push({t,gap});
+  }
+  const names=[...new Set([...themesOf(y).hol.filter(h=>h[0].toDateString()===date.toDateString()).map(h=>h[1]),...today.map(t=>t.name)])];
+  return {today,near,names};
+}
+// 冬や年末だけの言葉（ほかの月には出さない）
+const WINTER=/クリスマス|サンタ|トナカイ|雪|こたつ|年内|年末|年越し|忘年会|今年|お年玉|来年|おせち|大掃除|ツリー|みかん|鍋|ゆず|イルミ|プレゼント|ケーキ|チキン|手袋|マフラー|加湿器/;
+const usedByMonth={}, made=new Set();
+let used=new Set();
 const roll=()=>{const r=Math.random();return r<.012?'UR':r<.06?'SSR':r<.18?'SR':r<.45?'R':'N'};
 function make(rare){
   const single=POOL.map(([len,c,t,pl,m])=>[c==='neta'?'R':'N',len,c,t,pl,m]).concat(MORE).filter(x=>x[0]===rare&&!used.has(x[3]));
@@ -543,26 +606,42 @@ function make(rare){
   }
 }
 const EVENTS=[];
-for(let d=1;d<=31;d++){ // 月表示やスケジュール用に12月の全部を作る
-  const o=d-25;
-  // 定番の予定はたまにだけ出す
-  const day=E.filter(e=>e[0]===o&&((e[1]===null&&(e[4]==='クリスマス'||e[4]==='クリスマスイブ'))||Math.random()<.12))
-    .map(e=>[...e.slice(0,7),e[7]||'',e[3]==='neta'?'R':'N']);
-  const add=(o===0?14:10)+(Math.random()*3|0);
-  for(let n=0;n<add;n++){
-    const rare=roll();
-    // 24日と25日は約7割を遊びかデートにする
-    const made=(o===0||o===-1)&&(rare==='N'||rare==='SR'||Math.random()<.3)&&Math.random()<.9?makeXmas(rare==='SR'?'SR':'N'):make(rare);
-    if(!made)continue;
-    const [len,c,title,place,memo]=made;
-    let best=8,score=Infinity;
+function ensure(d){ // その日の予定を、初めて見るときに作る
+  if(made.has(d))return; made.add(d);
+  const date=dateOf(d), o=d-25, dec=date.getMonth()===11, xd=dec&&(date.getDate()===24||date.getDate()===25);
+  used=usedByMonth[date.getFullYear()*12+date.getMonth()]??=new Set();
+  const th=themeFor(date), day=[];
+  const put=(len,c,title,place,memo,rare,from=7)=>{
+    let best=from,score=Infinity;
     for(let t=0;t<20;t++){
-      const from=(o===0||o===-1)&&(c==='love'||c==='xmas')?10:7;
       const s=from+(Math.random()*(23-from-len)*2|0)/2;
       const hit=day.filter(e=>e[1]!==null&&e[1]<s+len&&e[2]>s).length;
       if(hit<score){score=hit;best=s}
     }
-    day.push([o,best,best+len,c,title.replace('25日',d+'日'),place,memo,'',rare]);
+    day.push([o,best,best+len,c,title,place,memo,'',rare]);
+  };
+  for(const n of th.names){HOLIDAY.add(n);day.push([o,null,null,'xmas',n,'','','','N'])}
+  const themed=(t,items,n,memo)=>{
+    for(const item of shuffle(items.filter(x=>x&&!(items===t.near&&used.has(x)))).slice(0,n)){
+      used.add(item);
+      const [title,place]=item.split('@'), r=Math.random();
+      put(pick([1,1.5,2]),t.cat,title,place,memo,r<.02?'SSR':r<.1?'SR':r<.45?'R':'N');
+    }
+  };
+  for(const t of th.today)themed(t,t.day,6,`今日は${t.name}。`);
+  for(const {t,gap} of th.near)themed(t,t.near,Math.abs(gap)<3?3:2,gap<0?`${t.name}まであと${-gap}日。`:`${t.name}から${gap}日。`);
+  // 定番の予定はたまにだけ出す（今年の12月だけ）
+  if(dec&&date.getFullYear()===Y)for(const e of E)if(e[0]===o&&e[1]!==null&&Math.random()<.12)day.push([...e.slice(0,7),e[7]||'',e[3]==='neta'?'R':'N']);
+  const add=(xd&&date.getDate()===25?14:10)+(Math.random()*3|0);
+  let count=day.filter(e=>e[1]!==null).length;
+  for(let n=0;n<add*2&&count<add;n++){
+    const rare=roll();
+    // 24日と25日は約7割を遊びかデートにする
+    const ev=xd&&(rare==='N'||rare==='SR'||Math.random()<.3)&&Math.random()<.9?makeXmas(rare==='SR'?'SR':'N'):make(rare);
+    if(!ev)continue;
+    let [len,c,title,place,memo]=ev;
+    if(!dec){if(WINTER.test(title+place))continue; if(WINTER.test(memo))memo=''}
+    put(len,c,title.replace('25日',date.getDate()+'日'),place,memo,rare,xd&&(c==='love'||c==='xmas')?10:7); count++;
   }
   EVENTS.push(...day);
 }
@@ -580,68 +659,76 @@ function layout(list){ // 重なる予定は横に並べる
 let view='week', sel=25, ready=false;
 const range=(a,n)=>Array.from({length:n},(_,i)=>a+i);
 const isAlt=()=>['month','year','schedule'].includes(view);
-const shownDays=()=>view==='day'?[sel]:view==='month'||view==='year'?range(1,31):view==='schedule'?range(25,7):range(+view?sel:start,+view||7); // view は 'week' 'day' '3' '4' 'month' 'year' 'schedule'
-const step=dir=>{if(isAlt())return false;const d=view==='day'?Math.min(31,Math.max(1,sel+dir)):Math.min(start+6,Math.max(start,sel+dir*(+view||1)));if(d!==sel)setView(view,d);return d!==sel};
-const hidden=e=>off[e[8]]||(off.holiday&&e[1]===null&&/^クリスマス(イブ)?$/.test(e[4]));
-const shownEvents=()=>EVENTS.filter(e=>shownDays().includes(25+e[0]));
-function setView(v,d=sel){view=v;sel=d;$('pop').hidden=true;render();scrollToTime()}
+const weekStart=d=>d-dateOf(d).getDay();
+const monthDays=d=>{const x=dateOf(d);return range(idx(new Date(x.getFullYear(),x.getMonth(),1)),new Date(x.getFullYear(),x.getMonth()+1,0).getDate())};
+const shownDays=()=>view==='day'?[sel]:view==='month'||view==='year'?monthDays(sel):view==='schedule'?range(sel,14):view==='week'?range(weekStart(sel),7):range(sel,+view); // view は 'week' 'day' '3' '4' 'month' 'year' 'schedule'
+const step=dir=>{
+  const x=dateOf(sel), months=view==='month'?1:view==='year'?12:0;
+  setView(view,months?idx(new Date(x.getFullYear(),x.getMonth()+dir*months,1)):sel+dir*({week:7,day:1,schedule:14}[view]||+view));
+};
+const hidden=e=>off[e[8]]||(off.holiday&&e[1]===null&&HOLIDAY.has(e[4]));
+const shownEvents=()=>{const days=shownDays();days.forEach(ensure);return EVENTS.filter(e=>days.includes(25+e[0]))};
+function setView(v,d=sel){view=v;sel=d;miniMonth=(dateOf(d).getFullYear()-Y)*12+dateOf(d).getMonth();$('pop').hidden=true;render();drawMini();scrollToTime()}
 function render(){
   let days='<div></div>',all=`<div class="lab">${phoneMQ.matches?'終日':'JST'}</div>`,grid='<div class="hours">',total=0;
   for(let h=0;h<24;h++)grid+=`<div class="lab">${h?`<span class="tl">${(h<12?'午前'+h:'午後'+(h===12?12:h-12))}時</span><span class="ts">${h}:00</span>`:''}</div>`;
   grid+='</div>';
   for(const d of shownDays()){
-    const x=d===25;
+    const x=d===25, date=dateOf(d);ensure(d);
     const list=EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e));
     total+=list.length;
-    days+=`<div class="dh${x?' x':''}" data-day="${d}">${WD[new Date(Y,11,d).getDay()]}<b>${d}</b></div>`;
+    days+=`<div class="dh${x?' x':''}" data-day="${d}">${WD[date.getDay()]}<b>${date.getDate()}</b></div>`;
     all+='<div class="ad">'+list.filter(o=>o.e[1]===null).map(o=>`<button class="c-${o.e[8]}" data-id="${o.id}">${esc(o.e[4])}</button>`).join('')+'</div>';
     grid+='<div class="col">'+Array.from({length:24},(_,h)=>`<s style="top:${h*56+2}px"></s>`).join('')+layout(list.filter(o=>o.e[1]!==null)).map(o=>{
       const [,s,t,,title,place]=o.e,c=o.e[8];
       return `<button class="ev c-${c}" data-id="${o.id}" style="top:${s*56}px;height:${(t-s)*56-1}px;left:${o.i/o.n*96}%;width:${96/o.n}%"><b>${esc(title)}</b><span>${phoneMQ.matches?`${hm(s)}〜${hm(t)}`:`${ampm(s)}〜${ampm(t)}`}</span><span>${esc(place)}</span></button>`;
     }).join('');
-    if(now.getMonth()===11&&now.getDate()===d)grid+=`<div class="now" style="top:${(now.getHours()+now.getMinutes()/60)*56}px"></div>`;
+    if(now.toDateString()===date.toDateString())grid+=`<div class="now" style="top:${(now.getHours()+now.getMinutes()/60)*56}px"></div>`;
     grid+='</div>';
   }
   $('alt').hidden=!isAlt();document.querySelector('.inner').hidden=isAlt();
   if(isAlt())total=renderAlt();
   $('view').textContent=`${{week:'週',day:'日',month:'月',year:'年',schedule:'スケジュール'}[view]||view+'日'} ▾`;
   $('days').innerHTML=days;$('allday').innerHTML=all;$('grid').innerHTML=grid;
-  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:view==='month'?'今月':view==='year'?'今年':view==='schedule'?'今後':'今週'}の予定：${total}件（休む予定：0件）`;
+  $('count').textContent=`${view==='day'?'この日':+view?`この${view}日`:view==='month'||view==='year'?'この月':view==='schedule'?'この2週間':shownDays().includes(25)?'今週':'この週'}の予定：${total}件（休む予定：0件）`;
   document.querySelector('.inner').classList.toggle('day',view==='day');
   document.querySelector('.inner').style.setProperty('--n',shownDays().length);
-  $('month').innerHTML=`<span class="year">${Y}年 </span>${view==='year'?'':'12月'}<span class="day">${view==='day'?sel+'日':''}</span>`;
+  const head=dateOf(view==='week'&&shownDays().includes(25)?25:sel), hy=head.getFullYear();
+  $('month').classList.toggle('far',hy!==Y);
+  $('month').innerHTML=view==='year'?`${hy}年`:`<span class="${hy===Y?'year':''}">${hy}年 </span>${head.getMonth()+1}月<span class="day">${view==='day'?head.getDate()+'日':''}</span>`;
   updateShare();
   countRarity();
 }
-const byDay=d=>EVENTS.map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e)).sort((a,b)=>(a.e[1]??-1)-(b.e[1]??-1));
+const byDay=d=>(ensure(d),EVENTS).map((e,id)=>({e,id})).filter(o=>o.e[0]===d-25&&!hidden(o.e)).sort((a,b)=>(a.e[1]??-1)-(b.e[1]??-1));
 const clock=(s,t)=>s===null?'終日':phoneMQ.matches?`${hm(s)}〜${hm(t)}`:`${ampm(s)}〜${ampm(t)}`;
-function monthCells(m,cell){ // その月の表（前後の月の日も含む）
-  const first=new Date(Y,m,1).getDay(),len=new Date(Y,m+1,0).getDate();
-  return range(0,Math.ceil((first+len)/7)*7).map(i=>cell(new Date(Y,m,1-first+i),i)).join('');
+function monthCells(y,m,cell){ // その月の表（前後の月の日も含む）
+  const first=new Date(y,m,1).getDay(),len=new Date(y,m+1,0).getDate();
+  return range(0,Math.ceil((first+len)/7)*7).map(i=>cell(new Date(y,m,1-first+i),i)).join('');
 }
 function renderAlt(){
+  const at=dateOf(sel), y=at.getFullYear();
   let html='',total=0;
   if(view==='month'){
     const max=innerHeight<760?2:3;
-    html='<div class="month">'+monthCells(11,(date,i)=>{
-      const d=date.getDate(),dec=date.getMonth()===11,list=dec?byDay(d):[];
+    html='<div class="month">'+monthCells(y,at.getMonth(),(date,i)=>{
+      const n=date.getDate(),d=idx(date),own=date.getMonth()===at.getMonth(),list=own?byDay(d):[];
       total+=list.length;
       const items=list.slice(0,max).map(o=>{const [,st,,,title]=o.e,c=o.e[8];
         return st===null||phoneMQ.matches?`<button class="chip c-${c}" data-id="${o.id}">${esc(title)}</button>`:`<button class="line" data-id="${o.id}"><i class="c-${c}"></i>${ampm(st)} ${esc(title)}</button>`}).join('');
-      return `<div class="cell${dec?'':' o'}${dec&&d===25?' x':''}"${dec?` data-day="${d}"`:''}>${i<7?`<small>${WD[i]}</small>`:''}<b>${d===1?`${date.getMonth()+1}月 1日`:d}</b>${items}${list.length>max?`<span class="more">他 ${list.length-max} 件</span>`:''}</div>`;
+      return `<div class="cell${own?'':' o'}${d===25?' x':''}" data-day="${d}">${i<7?`<small>${WD[i]}</small>`:''}<b>${n===1?`${date.getMonth()+1}月 1日`:n}</b>${items}${list.length>max?`<span class="more">他 ${list.length-max} 件</span>`:''}</div>`;
     })+'</div>';
   }else if(view==='schedule'){
     for(const d of shownDays()){
-      const list=byDay(d);if(!list.length)continue;
+      const list=byDay(d),date=dateOf(d);if(!list.length)continue;
       total+=list.length;
-      html+=`<div class="agenda${d===25?' x':''}"><div class="when" data-day="${d}"><b>${d}</b><span>12月, ${WD[new Date(Y,11,d).getDay()]}</span></div><div>`+list.map(o=>{const [,st,t,,title,place]=o.e;
+      html+=`<div class="agenda${d===25?' x':''}"><div class="when" data-day="${d}"><b>${date.getDate()}</b><span>${date.getMonth()+1}月, ${WD[date.getDay()]}</span></div><div>`+list.map(o=>{const [,st,t,,title,place]=o.e;
         return `<button data-id="${o.id}"><i class="c-${o.e[8]}"></i><span class="t">${clock(st,t)}</span><span class="n">${esc(title)}${place?`<small>${esc(place)}</small>`:''}</span></button>`}).join('')+'</div></div>';
     }
   }else{
     total=shownEvents().filter(e=>!hidden(e)).length;
-    html='<div class="year-grid">'+range(0,12).map(m=>`<section><h3>${m+1}月</h3><div class="mini">${[...WD].map(w=>`<span>${w}</span>`).join('')}${monthCells(m,date=>{
-      const d=date.getDate(),own=date.getMonth()===m;
-      return `<span class="${!own?'o':m===11&&d===25?'x':''}"${own?(m===11?` data-day="${d}"`:' data-dummy'):''}>${d}</span>`})}</div></section>`).join('')+'</div>';
+    html='<div class="year-grid">'+range(0,12).map(m=>`<section data-month="${m}"><h3>${m+1}月</h3><div class="mini">${[...WD].map(w=>`<span>${w}</span>`).join('')}${monthCells(y,m,date=>{
+      const d=idx(date),own=date.getMonth()===m;
+      return `<span class="${!own?'o':d===25?'x':''}"${own?` data-day="${d}"`:''}>${date.getDate()}</span>`})}</div></section>`).join('')+'</div>';
   }
   $('alt').innerHTML=html;
   return total;
@@ -656,7 +743,7 @@ function open(id,el){
   const row=(icon,text)=>`<div class="r">${icon}<span>${text}</span></div>`;
   p.innerHTML=`<div class="banner" style="background:linear-gradient(135deg,${color}55,#cfe9f3)"><em>${art}</em><div class="acts">${ib('編集',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>`)}${ib('削除',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>`)}${ib('メールを送信',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>`)}${ib('その他',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg>`)}<button class="ib close" aria-label="閉じる">${`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`}</button></div></div>
   <h3><i style="background:${color}"></i>${esc(title)}</h3>
-  <div class="s">12月 ${d}日（${WD[new Date(Y,11,d).getDay()]}曜日）・ ${s===null?'終日':`${ampm(s)}〜${ampm(t)}`}</div>
+  <div class="s">${dateOf(d).getMonth()+1}月 ${dateOf(d).getDate()}日（${WD[dateOf(d).getDay()]}曜日）・ ${s===null?'終日':`${ampm(s)}〜${ampm(t)}`}</div>
   <button class="pill invite" data-invite>🔗 リンクで招待</button>
   ${place?row('📍',esc(place)):''}${who?row('👥',esc(who)):''}${memo?row('≡',esc(memo)):''}${row('🔔','30 分前')}${row('📅',camo?CAMO[rare][0]:`${RARE[rare][0]} ・ ${CATS[c][0]}`)}`;
   p.hidden=false;
@@ -670,20 +757,22 @@ document.addEventListener('click',ev=>{
   if(!ev.target.closest('#pop')||ev.target.closest('.close'))$('pop').hidden=true;
   const nav=ev.target.closest('[data-nav]'),head=ev.target.closest('[data-day]');
   if(nav){
-    if(view==='week'||isAlt()||!step(nav.dataset.nav==='next'?1:-1))toast(camo?'この週のみ表示できます。':'他の週を見ている暇はありません。今週をこなしてください。');
+    step(nav.dataset.nav==='next'?1:-1);
   }
   if(head)setView('day',+head.dataset.day);
   if(ev.target.closest('#today')){
-    const t=now.getMonth()===11&&now.getDate()>=start&&now.getDate()<start+7?now.getDate():25;
-    if(view!=='week'&&!isAlt())setView(view,t);else scrollToTime();
+    const t=idx(new Date(now.getFullYear(),now.getMonth(),now.getDate()));
+    setView(view,t>=start&&t<start+7?t:25);
   }
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
 $('board').addEventListener('scroll',()=>$('pop').hidden=true);
 function scrollToTime(){
   const b=$('board');
-  if(isAlt()){b.scrollTop=view==='year'?b.scrollHeight:0;b.scrollLeft=0;return}
-  const col=document.querySelector(`.dh[data-day="${view==='week'?25:sel}"]`);
+  if(isAlt()){
+    const m=view==='year'&&document.querySelector(`[data-month="${dateOf(sel).getMonth()}"]`);
+    b.scrollTop=0;b.scrollLeft=0;if(m)b.scrollTop=m.getBoundingClientRect().top-b.getBoundingClientRect().top;return}
+  const col=document.querySelector(`.dh[data-day="${view==='week'&&shownDays().includes(25)?25:sel}"]`);
   b.scrollTop=7*56-8;
   b.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-b.clientWidth/2);
 }
@@ -708,15 +797,15 @@ let tx,ty;
 $('board').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $('board').addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dir=dx<0?1:-1;
-  if(view!=='week'&&!isAlt()&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
+  if(!isAlt()&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dir);
 },{passive:true});
-let miniMonth=11;
+var miniMonth=11; // 今年の1月を0とした通し番号
 function drawMini(){
-  const date=new Date(Y,miniMonth,1);
+  const date=new Date(Y,miniMonth,1), week=view==='week'?shownDays():range(start,7);
   $('miniTitle').textContent=`${date.getFullYear()}年 ${date.getMonth()+1}月`;
   $('mini').innerHTML=[...WD].map(w=>`<span>${w}</span>`).join('')+range(0,42).map(i=>{
-    const d=new Date(Y,miniMonth,1-date.getDay()+i),dec=d.getMonth()===11&&d.getFullYear()===Y,n=d.getDate();
-    return `<span class="${d.getMonth()!==date.getMonth()?'o':''} ${dec&&n===25?'x':dec&&n>=start&&n<start+7?'wk':''}"${dec?` data-day="${n}"`:''}>${n}</span>`}).join('');
+    const x=new Date(Y,miniMonth,1-date.getDay()+i),d=idx(x);
+    return `<span class="${x.getMonth()!==date.getMonth()?'o':''} ${d===25?'x':week.includes(d)?'wk':''}" data-day="${d}">${x.getDate()}</span>`}).join('');
 }
 drawMini();
 $('filters').innerHTML=Object.entries(RARE).map(([k,[name,col]])=>`<label><input type="checkbox" checked data-cat="${k}" style="accent-color:${col}"><i class="c-${k}"></i><span data-name="${k}"></span></label>`).join('');
